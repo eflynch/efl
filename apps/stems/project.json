@@ -1,0 +1,21 @@
+{
+  "name": "stems",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/stems/src",
+  "projectType": "application",
+  "targets": {
+    "deploy": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash apps/stems/scripts/deploy.sh"
+      }
+    },
+    "emulators": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash apps/stems/scripts/emulators.sh"
+      }
+    }
+  },
+  "tags": []
+}

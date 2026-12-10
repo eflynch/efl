@@ -1,0 +1,272 @@
+.app { display: flex; flex-direction: column; height: 100%; }
+
+/* header / transport */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-2);
+}
+.title { font-size: 16px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.transport { display: flex; align-items: center; gap: 8px; }
+.transportButton { width: 34px; height: 30px; padding: 0; }
+.play { width: 44px; background: var(--accent); border-color: var(--accent); color: white; }
+.clock { font-variant-numeric: tabular-nums; min-width: 90px; color: var(--muted); }
+.clock > span { color: var(--text); }
+.master { display: flex; align-items: center; gap: 8px; width: 300px; }
+.masterLabel { color: var(--muted); }
+.master .control { flex: 1; }
+.master .meter { width: 60px; }
+
+.body { display: flex; flex: 1; min-height: 0; }
+
+/* track area */
+.tracks { flex: 1; display: flex; overflow: auto; min-width: 0; align-items: flex-start; }
+.strips { width: 240px; flex-shrink: 0; border-right: 1px solid var(--line); }
+.lanes { flex: 1; position: relative; min-width: 300px; user-select: none; }
+
+.ruler { height: 24px; border-bottom: 1px solid var(--line); }
+.rulerSpacer { height: 35px; border-bottom: 1px solid var(--line); }
+.songLaneLabel, .songLane { height: 26px; border-bottom: 1px solid var(--line); }
+.strip, .trackLane { height: 104px; border-bottom: 1px solid var(--line); }
+
+.songLaneLabel { display: flex; align-items: center; padding: 0 10px; color: var(--muted); font-size: 12px; }
+
+.ruler { position: relative; cursor: pointer; background: var(--bg-2); }
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 4px 4px 0;
+  border-left: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--muted);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  pointer-events: none;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
+}
+
+/* mixer strip */
+.strip { padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--bg-2); }
+.silenced { opacity: 0.55; }
+.stripHeader { display: flex; align-items: center; gap: 6px; }
+.swatch { width: 4px; height: 16px; border-radius: 2px; }
+.stripIndex { color: var(--muted); font-variant-numeric: tabular-nums; }
+.stripName { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms { width: 24px; height: 22px; padding: 0; font-weight: 700; font-size: 11px; }
+.muteOn { background: var(--mute); border-color: var(--mute); color: #111; }
+.soloOn { background: var(--solo); border-color: var(--solo); color: #111; }
+.control { display: flex; align-items: center; gap: 6px; }
+.control input { flex: 1; min-width: 0; }
+.readout { width: 58px; text-align: right; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.meter { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.meterFill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #4cc38a 0%, #4cc38a 70%, #e0b24c 85%, #e05c4c 100%);
+  background-size: 200px 100%;
+}
+
+/* lanes */
+.trackLane { display: flex; flex-direction: column; }
+.waveform { flex: 1; position: relative; cursor: pointer; }
+.waveform canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.commentLane {
+  position: relative;
+  height: 22px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: copy;
+}
+.songLane { background: rgba(76, 141, 255, 0.12); }
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--accent);
+  cursor: pointer;
+  z-index: 1;
+}
+.marker:hover, .markerSelected { transform: scale(1.35); border-color: #fff; }
+
+/* comments panel */
+.panel {
+  width: 340px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--line);
+  background: var(--bg-2);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.panelHeader { display: flex; align-items: center; gap: 8px; padding: 10px 14px 0; }
+.panelHeader h2 { font-size: 14px; margin: 0; }
+.count { background: var(--bg-3); border-radius: 10px; padding: 0 7px; font-size: 11px; color: var(--muted); }
+.nameField { display: flex; align-items: center; gap: 8px; padding: 8px 14px; color: var(--muted); }
+.nameField input, .composer textarea {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.error { margin: 0 14px 8px; padding: 6px 8px; border-radius: 4px; background: rgba(224, 92, 76, 0.15); color: #f0a094; }
+.hint { padding: 0 14px 8px; color: var(--muted); font-size: 12px; }
+.draft { margin: 0 14px 8px; padding: 8px; border: 1px solid var(--accent); border-radius: 6px; }
+.draftLabel { margin-bottom: 6px; color: var(--muted); }
+.draftLabel strong { color: var(--text); }
+.composer { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.composer textarea { min-height: 60px; resize: vertical; }
+.composerButtons { display: flex; justify-content: flex-end; gap: 6px; }
+.primary { background: var(--accent); border-color: var(--accent); color: white; }
+.commentList { flex: 1; overflow: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.thread { padding: 8px; border-radius: 6px; background: var(--bg-3); border: 1px solid transparent; }
+.threadSelected { border-color: var(--accent); }
+.threadHeader { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.timeChip { background: var(--accent); border-color: var(--accent); color: white; padding: 0 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.stemTag { font-size: 11px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 5px; }
+.commentBody { padding: 2px 0; }
+.commentMeta { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.commentMeta span { color: var(--muted); font-size: 11px; }
+.commentText { white-space: pre-wrap; word-break: break-word; }
+.reply { margin-left: 12px; padding-left: 8px; border-left: 2px solid var(--line); margin-top: 4px; }
+.linkButton { background: none; border: none; padding: 0; color: var(--muted); font-size: 11px; text-decoration: underline; }
+
+/* loading */
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; color: var(--muted); }
+.progress { width: 240px; height: 4px; background: var(--bg-3); border-radius: 2px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.progressText { font-size: 11px; }
+
+@media (max-width: 900px) {
+  .body { flex-direction: column; }
+  .panel { width: auto; border-left: none; border-top: 1px solid var(--line); max-height: 45%; }
+  .master { width: 200px; }
+}
+
+/* zoom */
+.zoom { display: flex; align-items: center; gap: 4px; }
+.zoom button { height: 26px; min-width: 26px; }
+.zoomLevel { min-width: 40px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.scrollbar { position: relative; height: 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.scrollThumb {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  min-width: 6px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  border: 1px solid var(--muted);
+  cursor: grab;
+}
+.scrollThumb:active { cursor: grabbing; }
+
+/* header toggle */
+.toggle { height: 26px; }
+.toggleOn { background: var(--accent); border-color: var(--accent); color: white; }
+
+/* bottom mixer */
+.mixer {
+  display: flex;
+  height: 270px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg-2);
+}
+.channels { display: flex; flex: 1; overflow-x: auto; min-width: 0; }
+.channel {
+  width: 80px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 8px;
+  border-right: 1px solid var(--line);
+}
+.masterChannel { border-left: 2px solid var(--line); border-right: none; width: 90px; justify-content: flex-end; }
+.channelColor { align-self: stretch; height: 4px; margin: 0 -6px 4px; }
+.masterChannel .channelColor { margin-bottom: auto; }
+.channelButtons { display: flex; gap: 4px; }
+.channelReadout { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; height: 14px; }
+.channelName {
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channelFader { flex: 1; min-height: 0; display: flex; gap: 6px; align-items: stretch; padding-top: 4px; }
+
+.vFader { position: relative; width: 26px; cursor: ns-resize; touch-action: none; outline: none; }
+.vFader:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 4px; }
+.vFaderSlot {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--bg);
+}
+.vFaderZero { position: absolute; left: 3px; right: 3px; height: 1px; background: var(--muted); }
+.vFaderCap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  margin-bottom: -6px;
+  border-radius: 3px;
+  background: linear-gradient(#d8d9dd, #8b8f99);
+  border: 1px solid #111;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.vFaderCap::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 1px;
+  background: #222;
+}
+
+.vMeter {
+  position: relative;
+  width: 6px;
+  margin: 6px 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: linear-gradient(0deg, #4cc38a 0%, #4cc38a 70%, #e0b24c 85%, #e05c4c 100%);
+}
+/* Covers the unlit part of the meter from the top, so the gradient stays fixed. */
+.vMeterFill { position: absolute; top: 0; left: 0; right: 0; height: 100%; background: var(--bg); }
+
+.knob { cursor: ns-resize; touch-action: none; outline: none; border-radius: 50%; line-height: 0; }
+.knob:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.knobTrack { fill: var(--bg); stroke: var(--line); stroke-width: 3; }
+.knobArc { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.knobPointer { stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
+
+@media (max-width: 900px) {
+  .mixer { height: 220px; }
+}
