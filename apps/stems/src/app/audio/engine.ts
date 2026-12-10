@@ -1,3 +1,5 @@
+import { fetchAudio, stemUrl } from './audio-cache'
+
 export interface StemInfo {
   id: string
   name: string
@@ -10,6 +12,8 @@ export interface TrackInfo {
   duration: number
   /** Stems with audio in this track (files at `<track id>/<stem id>.m4a`). */
   stems: string[]
+  /** Content hash of the track's files; changes when audio is re-encoded. */
+  version?: string
 }
 
 export interface AlbumManifest {
@@ -215,10 +219,8 @@ export class StemEngine {
 
     const results = await Promise.all(
       track.stems.map(async (stemId) => {
-        const url = `${baseUrl}${track.id}/${stemId}.m4a`
-        const res = await fetch(url)
-        if (!res.ok) throw new Error(`Failed to load ${url}: ${res.status}`)
-        const buffer = await this.ctx.decodeAudioData(await res.arrayBuffer())
+        const bytes = await fetchAudio(stemUrl(baseUrl, track, stemId))
+        const buffer = await this.ctx.decodeAudioData(bytes)
         if (token === this.loadToken) {
           this.setState({ loading: { loaded: ++loaded, total } })
         }

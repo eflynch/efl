@@ -32,7 +32,7 @@ The current stems were bounced as one 40-minute session per instrument. `scripts
 - trims trailing silence;
 - leaves out stems that are silent for a whole track;
 - writes mono stems as mono;
-- encodes AAC (Apple's `aac_at` encoder if available, at 160k stereo / 96k mono);
+- encodes AAC (Apple's `aac_at` encoder if available, at 112k stereo / 64k mono);
 - rewrites the `tracks` list in `album.json`.
 
 ```sh

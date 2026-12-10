@@ -93,7 +93,8 @@
         "saw",
         "lead-sam",
         "drea-vox"
-      ]
+      ],
+      "version": "004ba12dd9"
     },
     {
       "id": "b-o",
@@ -108,7 +109,8 @@
         "trombone",
         "saw",
         "lead-sam"
-      ]
+      ],
+      "version": "c2e84b2b9f"
     },
     {
       "id": "rich-guys-running-the-world",
@@ -123,7 +125,8 @@
         "trombone",
         "saw",
         "lead-sam"
-      ]
+      ],
+      "version": "91d1500559"
     },
     {
       "id": "jesus",
@@ -142,7 +145,8 @@
         "deb-vox",
         "drea-vox",
         "tyler-vox"
-      ]
+      ],
+      "version": "24ba6fdd12"
     },
     {
       "id": "bless-this-rain",
@@ -156,7 +160,8 @@
         "mandolin",
         "trombone",
         "lead-sam"
-      ]
+      ],
+      "version": "430c827768"
     },
     {
       "id": "shopping-habit",
@@ -171,7 +176,8 @@
         "trombone",
         "saw",
         "lead-sam"
-      ]
+      ],
+      "version": "eb09039cb5"
     },
     {
       "id": "old-sally",
@@ -186,7 +192,8 @@
         "trombone",
         "saw",
         "lead-sam"
-      ]
+      ],
+      "version": "d9bbeb8baa"
     },
     {
       "id": "lazy-little-leftist",
@@ -202,7 +209,8 @@
         "saw",
         "lead-evan",
         "lead-veronica"
-      ]
+      ],
+      "version": "41d448de65"
     },
     {
       "id": "this-aint-your-race",
@@ -215,7 +223,8 @@
         "guitar",
         "mandolin",
         "lead-evan"
-      ]
+      ],
+      "version": "21d3a511ae"
     },
     {
       "id": "comfort-class-blues",
@@ -224,7 +233,8 @@
       "stems": [
         "guitar",
         "lead-sam"
-      ]
+      ],
+      "version": "9d310bf079"
     }
   ]
 }

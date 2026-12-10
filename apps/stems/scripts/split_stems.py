@@ -13,8 +13,8 @@ unless "end" is given. Trailing silence is trimmed.
 Output, beside the app manifest (album.json):
   <track id>/<stem id>.m4a   one file per track per stem; stems that are silent for
                              the whole track are skipped; mono stems are written mono
-and album.json's "tracks" list is rewritten with each track's id, title, duration and
-stems. Other album.json fields (title, stem names and colors) are left alone.
+and album.json's "tracks" list is rewritten with each track's id, title, duration,
+stems and a content version (a hash of its files, used to bust browser caches). Other album.json fields (title, stem names and colors) are left alone.
 
 Usage:
   python3 split_stems.py --config album-split.json --src DIR_WITH_WAVS \\
@@ -23,6 +23,7 @@ Requires ffmpeg/ffprobe. Uses Apple's aac_at encoder when available.
 """
 
 import argparse
+import hashlib
 import array
 import json
 import os
@@ -35,8 +36,8 @@ BUCKETS_PER_SECOND = 10
 SILENT_PEAK = 33  # ~ -60 dBFS in 16-bit
 MONO_SIDE_PEAK = 16  # ~ -66 dBFS: L and R effectively identical
 TAIL_PADDING = 1.0  # seconds kept after the last sound in a track
-STEREO_BITRATE = "160k"
-MONO_BITRATE = "96k"
+STEREO_BITRATE = "112k"
+MONO_BITRATE = "64k"
 
 
 def parse_time(t):
@@ -94,6 +95,15 @@ def encode(src, dst, start, duration, mono, encoder):
     cmd += ["-c:a", encoder, "-b:a", MONO_BITRATE if mono else STEREO_BITRATE,
             "-movflags", "+faststart", dst]
     subprocess.run(cmd, check=True)
+
+
+def track_version(out_dir, track):
+    h = hashlib.sha1()
+    for stem_id in track["stems"]:
+        with open(os.path.join(out_dir, track["id"], f"{stem_id}.m4a"), "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    return h.hexdigest()[:10]
 
 
 def main():
@@ -161,6 +171,9 @@ def main():
     with ThreadPoolExecutor(args.jobs) as pool:
         list(pool.map(lambda j: encode(*j, encoder), jobs))
 
+    # Content version per track, used by the app to bust caches when audio changes.
+    for t in out_tracks:
+        t["version"] = track_version(out_dir, t)
     manifest["tracks"] = out_tracks
     with open(args.manifest, "w") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)

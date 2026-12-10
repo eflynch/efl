@@ -13,6 +13,7 @@ import { Fader, Meter, StemStrip } from './mixer-strip'
 import { CommentsPanel, Draft } from './comments-panel'
 import { MixerPanel } from './mixer-panel'
 import { TrackTabs } from './track-tabs'
+import { prefetchAudio, pruneAudioCache, trackUrls } from './audio/audio-cache'
 import { Comment, useComments, useDisplayName } from './use-comments'
 import { useFrame } from './use-frame'
 import { clampView, useView, View, ViewContext, zoomView } from './view'
@@ -431,6 +432,9 @@ export function App() {
         e.subscribe(() => saveMix(manifest.id, e.getState().mix))
         setAlbum(manifest)
         setEngine(e)
+        pruneAudioCache(
+          manifest.tracks.flatMap((t) => trackUrls(STEMS_BASE, t))
+        )
         setTrackId(trackFromHash(manifest)?.id ?? null)
       } catch (e) {
         if (!cancelled) setError(String(e))
@@ -449,8 +453,21 @@ export function App() {
     if (window.location.hash.slice(1) !== track.id) {
       window.history.replaceState(null, '', `#${track.id}`)
     }
-    engine.loadTrack(STEMS_BASE, track).catch((e) => setError(String(e)))
-  }, [engine, track])
+    // Once this track is ready, download the next one in the background so
+    // moving forward through the album is quick. Abandoned if the track changes.
+    const prefetch = new AbortController()
+    engine
+      .loadTrack(STEMS_BASE, track)
+      .then(() => {
+        const i = album?.tracks.indexOf(track) ?? -1
+        const next = album?.tracks[i + 1]
+        if (next && !prefetch.signal.aborted) {
+          prefetchAudio(trackUrls(STEMS_BASE, next), prefetch.signal)
+        }
+      })
+      .catch((e) => setError(String(e)))
+    return () => prefetch.abort()
+  }, [engine, track, album])
 
   // Follow back/forward and manually edited hashes.
   useEffect(() => {
