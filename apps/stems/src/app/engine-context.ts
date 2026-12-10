@@ -18,6 +18,9 @@ export const useEngineState = () => {
  * Elements that need per-frame updates (playhead, clock, meters) register here
  * so we can drive them from one requestAnimationFrame loop without re-rendering React.
  */
-export type FrameCallback = (position: number, meters: Record<string, number>) => void
+export type FrameCallback = (
+  position: number,
+  meters: Record<string, number>
+) => void
 
 export const FrameContext = createContext<Set<FrameCallback>>(new Set())

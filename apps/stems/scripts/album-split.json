@@ -1,0 +1,117 @@
+{
+  "_comment": "Input for split_stems.py: full-length source WAVs and where each track starts in them.",
+  "stems": [
+    {
+      "id": "kick",
+      "source": "Cajone Kick Bus.wav"
+    },
+    {
+      "id": "snare",
+      "source": "Cajone Snare Bus.wav"
+    },
+    {
+      "id": "bass",
+      "source": "Bass Bus.wav"
+    },
+    {
+      "id": "guitar",
+      "source": "Guitar Bus.wav"
+    },
+    {
+      "id": "mandolin",
+      "source": "Mandolin Bus.wav"
+    },
+    {
+      "id": "harmonica",
+      "source": "Harmonica Bus.wav"
+    },
+    {
+      "id": "trombone",
+      "source": "Trombone Bus.wav"
+    },
+    {
+      "id": "saw",
+      "source": "Saw Bus.wav"
+    },
+    {
+      "id": "lead-evan",
+      "source": "Lead Evan Vox Bus.wav"
+    },
+    {
+      "id": "lead-sam",
+      "source": "Lead Sam Vox Bus.wav"
+    },
+    {
+      "id": "lead-veronica",
+      "source": "Lead Veronica Vox Bus.wav"
+    },
+    {
+      "id": "evan-vox",
+      "source": "Evan Vox Bus.wav"
+    },
+    {
+      "id": "deb-vox",
+      "source": "Deb Vox Bus.wav"
+    },
+    {
+      "id": "drea-vox",
+      "source": "Drea Vox Bus.wav"
+    },
+    {
+      "id": "tyler-vox",
+      "source": "Tyler Vox Bus.wav"
+    }
+  ],
+  "tracks": [
+    {
+      "id": "cows-corn-and-us",
+      "title": "Cows Corn and Us",
+      "start": "0:00"
+    },
+    {
+      "id": "b-o",
+      "title": "B. O.",
+      "start": "4:36"
+    },
+    {
+      "id": "rich-guys-running-the-world",
+      "title": "Rich Guys Running The World",
+      "start": "6:44.8"
+    },
+    {
+      "id": "jesus",
+      "title": "Jesus",
+      "start": "10:07.9"
+    },
+    {
+      "id": "bless-this-rain",
+      "title": "Bless This Rain",
+      "start": "13:31.9"
+    },
+    {
+      "id": "shopping-habit",
+      "title": "Shopping Habit",
+      "start": "17:07.8"
+    },
+    {
+      "id": "old-sally",
+      "title": "Old Sally",
+      "start": "24:35.4"
+    },
+    {
+      "id": "lazy-little-leftist",
+      "title": "Lazy Little Leftist",
+      "start": "30:41.7"
+    },
+    {
+      "id": "this-aint-your-race",
+      "title": "This Ain't Your Race",
+      "start": "33:36.2"
+    },
+    {
+      "id": "comfort-class-blues",
+      "title": "Comfort Class Blues",
+      "start": "38:23.8"
+    }
+  ]
+}

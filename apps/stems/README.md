@@ -1,29 +1,48 @@
 # Stems
 
-A small, static stem player for one song: stems play in sync with waveforms, there is a per-stem mixer (volume, pan, mute, solo, meters), and timestamped comments are shared through Firebase Firestore.
+A small, static stem player for an album: each track's stems play in sync with waveforms, there is a per-stem mixer (volume, pan, mute, solo, meters), and timestamped comments are shared through Firebase Firestore.
 
 - Run locally: `npx nx emulators stems` (Firebase emulators) together with `npx nx serve stems`, then open http://localhost:4200
 - Build: `npx nx build stems --configuration=production`, output in `dist/apps/stems`
 - Deploy: `npx nx run stems:deploy` copies the build to `deployment/eflynch.github.io/stems` and pushes it, so it appears at https://evanlyn.ch/stems/
 
-## Replacing the stems
+## Tracks and stems
 
-Put the audio files in `src/assets/stems/` and list them in `src/assets/stems/song.json`:
+The app plays an album: a list of tracks (songs), each with its own set of stems. Everything is described in `src/assets/stems/album.json`:
 
 ```json
 {
-  "id": "song-1",
-  "title": "My Song",
-  "stems": [{ "id": "drums", "name": "Drums", "file": "drums.m4a", "color": "#e0794c" }]
+  "id": "album-dec9",
+  "title": "Dec 9 Stems",
+  "stems": [{ "id": "bass", "name": "Bass", "color": "#5fb3d9" }],
+  "tracks": [{ "id": "jesus", "title": "Jesus", "duration": 198.4, "stems": ["bass", "guitar"] }]
 }
 ```
 
-- Export every stem from the same start point (bar 1) so they line up.
-- Use compressed audio. GitHub Pages limits files to 100MB and repos to about 1GB, and every stem is downloaded in full before playback starts. For example:
-  `ffmpeg -i drums.wav -c:a aac -b:a 192k drums.m4a`
-- Comments are stored under `songs/{id}`. If you change `id`, the new song starts with no comments.
+- Audio files go at `src/assets/stems/<track id>/<stem id>.m4a`, and every stem in a track should start at the same time.
+- A track lists only the stems that play in it. Stem names and colours are defined once and shared by all tracks.
+- The track ID appears in the URL (`#jesus`), so you can link straight to a track. It also scopes that track's comments, so renaming an ID starts that track's comments over.
+- Only the current track's audio is loaded. A track uses about 10 MB of memory per stereo stem-minute.
+- Mixer settings are kept per stem, carry across tracks, and are saved in the browser.
 
-The placeholder `drums`, `bass` and `keys` files are test tones generated with ffmpeg.
+### Splitting a long session into tracks
+
+The current stems were bounced as one 40-minute session per instrument. `scripts/split_stems.py` cuts files like that into per-track files. It reads `scripts/album-split.json`, which lists the source WAV for each stem and the start time of each track. It then:
+
+- trims trailing silence;
+- leaves out stems that are silent for a whole track;
+- writes mono stems as mono;
+- encodes AAC (Apple's `aac_at` encoder if available, at 160k stereo / 96k mono);
+- rewrites the `tracks` list in `album.json`.
+
+```sh
+python3 apps/stems/scripts/split_stems.py \
+  --config apps/stems/scripts/album-split.json \
+  --src /path/to/wavs \
+  --manifest apps/stems/src/assets/stems/album.json
+```
+
+If you already have one file per track, skip the script. Put the files in the folders above and write the `tracks` entries yourself.
 
 ## Local development with the Firebase emulators
 

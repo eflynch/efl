@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MixState, SongManifest, StemEngine } from './audio/engine'
+import { AlbumManifest, MixState, StemEngine, TrackInfo } from './audio/engine'
 import {
   EngineContext,
   FrameCallback,
@@ -12,6 +12,7 @@ import { CommentLane, Playhead, Ruler, Scrollbar, Waveform } from './lanes'
 import { Fader, Meter, StemStrip } from './mixer-strip'
 import { CommentsPanel, Draft } from './comments-panel'
 import { MixerPanel } from './mixer-panel'
+import { TrackTabs } from './track-tabs'
 import { Comment, useComments, useDisplayName } from './use-comments'
 import { useFrame } from './use-frame'
 import { clampView, useView, View, ViewContext, zoomView } from './view'
@@ -19,23 +20,29 @@ import styles from './app.module.css'
 
 const STEMS_BASE = 'assets/stems/'
 
-const mixKey = (songId: string) => `stems:mix:${songId}`
+const mixKey = (albumId: string) => `stems:mix:${albumId}`
 
-const loadMix = (songId: string): MixState | undefined => {
+const loadMix = (albumId: string): MixState | undefined => {
   try {
-    const raw = window.localStorage.getItem(mixKey(songId))
+    const raw = window.localStorage.getItem(mixKey(albumId))
     return raw ? JSON.parse(raw) : undefined
   } catch {
     return undefined
   }
 }
 
-const saveMix = (songId: string, mix: MixState) => {
+const saveMix = (albumId: string, mix: MixState) => {
   try {
-    window.localStorage.setItem(mixKey(songId), JSON.stringify(mix))
+    window.localStorage.setItem(mixKey(albumId), JSON.stringify(mix))
   } catch {
     // ignore
   }
+}
+
+/** Track id from the URL hash (#track-id), so links can point at a track. */
+const trackFromHash = (album: AlbumManifest) => {
+  const id = decodeURIComponent(window.location.hash.slice(1))
+  return album.tracks.find((t) => t.id === id) ?? album.tracks[0]
 }
 
 const Clock = () => {
@@ -66,7 +73,7 @@ const ZoomControls = () => {
         : view.start + view.duration / 2
     setView(zoomView(view, factor, anchor, duration))
   }
-  const level = duration / view.duration
+  const level = duration > 0 ? duration / view.duration : 1
   return (
     <div className={styles.zoom}>
       <button
@@ -126,7 +133,7 @@ const Transport = ({
   onToggleMixer: () => void
 }) => {
   const engine = useEngine()
-  const { playing, mix } = useEngineState()
+  const { playing, mix, loading } = useEngineState()
   return (
     <header className={styles.header}>
       <h1 className={styles.title}>{title}</h1>
@@ -141,6 +148,7 @@ const Transport = ({
         <button
           className={`${styles.transportButton} ${styles.play}`}
           onClick={() => engine.toggle()}
+          disabled={loading !== null}
           title="Play/Pause (space)"
         >
           {playing ? '❚❚' : '▶'}
@@ -169,17 +177,54 @@ const Transport = ({
   )
 }
 
-const Song = ({ song }: { song: SongManifest }) => {
+const LoadingOverlay = ({ title }: { title: string }) => {
+  const { loading } = useEngineState()
+  if (!loading) return null
+  return (
+    <div className={styles.lanesLoading}>
+      <div>Loading {title}…</div>
+      <div className={styles.progress}>
+        <div
+          style={{
+            width: loading.total
+              ? `${(loading.loaded / loading.total) * 100}%`
+              : '0%',
+          }}
+        />
+      </div>
+      <div className={styles.progressText}>
+        {loading.loaded} / {loading.total} stems
+      </div>
+    </div>
+  )
+}
+
+/** One track's timeline, stems, comments and mixer. Remounted per track. */
+const TrackView = ({
+  album,
+  track,
+  onSelectTrack,
+}: {
+  album: AlbumManifest
+  track: TrackInfo
+  onSelectTrack: (id: string) => void
+}) => {
   const engine = useEngine()
+  const duration = track.duration
+  const stems = useMemo(
+    () => album.stems.filter((s) => track.stems.includes(s.id)),
+    [album.stems, track.stems]
+  )
   const [name, setName] = useDisplayName()
   const { comments, uid, add, remove, error, enabled } = useComments(
-    song.id,
+    `${album.id}-${track.id}`,
     name
   )
   const [draft, setDraft] = useState<Draft | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mixerOpen, toggleMixer] = useMixerOpen()
-  const { duration, playing } = useEngineState()
+  const { playing } = useEngineState()
+
   const [view, setViewRaw] = useState<View>({ start: 0, duration })
   const setView = useCallback(
     (v: View) => setViewRaw(clampView(v, duration)),
@@ -189,6 +234,15 @@ const Song = ({ song }: { song: SongManifest }) => {
   viewRef.current = view
   const viewValue = useMemo(() => ({ view, setView }), [view, setView])
   const lanesRef = useRef<HTMLDivElement>(null)
+
+  const stepTrack = useCallback(
+    (delta: number) => {
+      const i = album.tracks.findIndex((t) => t.id === track.id)
+      const next = album.tracks[i + delta]
+      if (next) onSelectTrack(next.id)
+    },
+    [album.tracks, onSelectTrack, track.id]
+  )
 
   // Over the timeline: vertical scroll and trackpad pinch zoom around the cursor;
   // horizontal swipe or shift+wheel scrolls in time.
@@ -263,13 +317,17 @@ const Song = ({ song }: { song: SongManifest }) => {
         e.preventDefault()
         engine.toggle()
       } else if (e.key === '+' || e.key === '=') {
-        const v = viewRef.current
-        setView(zoomView(v, 1 / ZOOM_STEP, engine.position, duration))
+        setView(
+          zoomView(viewRef.current, 1 / ZOOM_STEP, engine.position, duration)
+        )
       } else if (e.key === '-' || e.key === '_') {
-        const v = viewRef.current
-        setView(zoomView(v, ZOOM_STEP, engine.position, duration))
+        setView(zoomView(viewRef.current, ZOOM_STEP, engine.position, duration))
       } else if (e.key === '0') {
         setView({ start: 0, duration })
+      } else if (e.key === ']') {
+        stepTrack(1)
+      } else if (e.key === '[') {
+        stepTrack(-1)
       } else if (e.key === 'x' || e.key === 'X') {
         toggleMixer()
       } else if (e.key === 'c' || e.key === 'C') {
@@ -279,22 +337,27 @@ const Song = ({ song }: { song: SongManifest }) => {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [engine, startDraft, setView, duration, toggleMixer])
+  }, [engine, startDraft, setView, duration, toggleMixer, stepTrack])
 
   return (
     <ViewContext.Provider value={viewValue}>
       <div className={styles.app}>
         <Transport
-          title={song.title}
+          title={album.title}
           mixerOpen={mixerOpen}
           onToggleMixer={toggleMixer}
+        />
+        <TrackTabs
+          tracks={album.tracks}
+          currentId={track.id}
+          onSelect={onSelectTrack}
         />
         <div className={styles.body}>
           <main className={styles.tracks}>
             <div className={styles.strips}>
               <div className={styles.rulerSpacer} />
-              <div className={styles.songLaneLabel}>Song comments</div>
-              {song.stems.map((stem, i) => (
+              <div className={styles.songLaneLabel}>Track comments</div>
+              {stems.map((stem, i) => (
                 <StemStrip key={stem.id} stem={stem} index={i} />
               ))}
             </div>
@@ -308,8 +371,8 @@ const Song = ({ song }: { song: SongManifest }) => {
                 onAdd={startDraft}
                 onSelect={select}
               />
-              {song.stems.map((stem) => (
-                <div key={stem.id} className={styles.trackLane}>
+              {stems.map((stem) => (
+                <div key={stem.id} className={styles.stemLane}>
                   <Waveform stemId={stem.id} color={stem.color ?? '#aaa'} />
                   <CommentLane
                     comments={comments}
@@ -322,10 +385,11 @@ const Song = ({ song }: { song: SongManifest }) => {
                 </div>
               ))}
               <Playhead />
+              <LoadingOverlay title={track.title} />
             </div>
           </main>
           <CommentsPanel
-            stems={song.stems}
+            stems={stems}
             comments={comments}
             uid={uid}
             enabled={enabled}
@@ -340,38 +404,34 @@ const Song = ({ song }: { song: SongManifest }) => {
             onDelete={remove}
           />
         </div>
-        {mixerOpen && <MixerPanel song={song} />}
+        {mixerOpen && <MixerPanel stems={stems} />}
       </div>
     </ViewContext.Provider>
   )
 }
 
 export function App() {
-  const [song, setSong] = useState<SongManifest | null>(null)
+  const [album, setAlbum] = useState<AlbumManifest | null>(null)
   const [engine, setEngine] = useState<StemEngine | null>(null)
-  const [progress, setProgress] = useState<[number, number]>([0, 0])
+  const [trackId, setTrackId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const frameCallbacks = useMemo(() => new Set<FrameCallback>(), [])
 
+  // Load the album manifest and create the engine.
   useEffect(() => {
     let cancelled = false
     let created: StemEngine | null = null
     ;(async () => {
       try {
-        const res = await fetch(STEMS_BASE + 'song.json')
-        const manifest: SongManifest = await res.json()
+        const res = await fetch(STEMS_BASE + 'album.json')
+        const manifest: AlbumManifest = await res.json()
         if (cancelled) return
-        setSong(manifest)
-        created = new StemEngine(loadMix(manifest.id))
-        await created.load(
-          STEMS_BASE,
-          manifest.stems,
-          (l, t) => !cancelled && setProgress([l, t])
-        )
-        if (cancelled) return
-        const e = created
+        const e = new StemEngine(manifest.stems, loadMix(manifest.id))
+        created = e
         e.subscribe(() => saveMix(manifest.id, e.getState().mix))
+        setAlbum(manifest)
         setEngine(e)
+        setTrackId(trackFromHash(manifest)?.id ?? null)
       } catch (e) {
         if (!cancelled) setError(String(e))
       }
@@ -380,6 +440,29 @@ export function App() {
       cancelled = true
       created?.dispose()
     }
+  }, [])
+
+  // Load the selected track's audio and reflect it in the URL.
+  const track = album?.tracks.find((t) => t.id === trackId)
+  useEffect(() => {
+    if (!engine || !track) return
+    if (window.location.hash.slice(1) !== track.id) {
+      window.history.replaceState(null, '', `#${track.id}`)
+    }
+    engine.loadTrack(STEMS_BASE, track).catch((e) => setError(String(e)))
+  }, [engine, track])
+
+  // Follow back/forward and manually edited hashes.
+  useEffect(() => {
+    if (!album) return
+    const onHash = () => setTrackId(trackFromHash(album)?.id ?? null)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [album])
+
+  const selectTrack = useCallback((id: string) => {
+    window.history.pushState(null, '', `#${id}`)
+    setTrackId(id)
   }, [])
 
   useEffect(() => {
@@ -396,25 +479,18 @@ export function App() {
   }, [engine, frameCallbacks])
 
   if (error) return <div className={styles.loading}>Error: {error}</div>
-  if (!song || !engine) {
-    const [loaded, total] = progress
-    return (
-      <div className={styles.loading}>
-        <div>Loading {song?.title ?? 'song'}…</div>
-        <div className={styles.progress}>
-          <div style={{ width: total ? `${(loaded / total) * 100}%` : '0%' }} />
-        </div>
-        <div className={styles.progressText}>
-          {loaded} / {total || '?'} stems
-        </div>
-      </div>
-    )
-  }
+  if (!album || !engine) return <div className={styles.loading}>Loading…</div>
+  if (!track) return <div className={styles.loading}>No tracks.</div>
 
   return (
     <EngineContext.Provider value={engine}>
       <FrameContext.Provider value={frameCallbacks}>
-        <Song song={song} />
+        <TrackView
+          key={track.id}
+          album={album}
+          track={track}
+          onSelectTrack={selectTrack}
+        />
       </FrameContext.Provider>
     </EngineContext.Provider>
   )

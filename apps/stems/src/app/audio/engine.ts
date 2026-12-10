@@ -1,18 +1,26 @@
 export interface StemInfo {
   id: string
   name: string
-  file: string
   color?: string
 }
 
-export interface SongManifest {
+export interface TrackInfo {
+  id: string
+  title: string
+  duration: number
+  /** Stems with audio in this track (files at `<track id>/<stem id>.m4a`). */
+  stems: string[]
+}
+
+export interface AlbumManifest {
   id: string
   title: string
   stems: StemInfo[]
+  tracks: TrackInfo[]
 }
 
 export interface StemMix {
-  volumeDb: number // -Infinity .. +6
+  volumeDb: number // MIN_DB (silent) .. MAX_DB
   pan: number // -1 .. 1
   mute: boolean
   solo: boolean
@@ -23,17 +31,25 @@ export interface MixState {
   masterDb: number
 }
 
+export interface LoadProgress {
+  loaded: number
+  total: number
+}
+
 export interface EngineState {
+  /** Track whose audio is loaded (or loading). */
+  trackId: string | null
   playing: boolean
   duration: number
   mix: MixState
+  /** Non-null while the track's stems are being fetched/decoded. */
+  loading: LoadProgress | null
+  /** Bumped whenever the decoded audio changes, so waveforms redraw. */
+  detailVersion: number
 }
 
-/**
- * Min/max summary of a stem at a fixed resolution (bucketSize samples per bucket),
- * plus the raw channel data for drawing when zoomed in past bucket resolution.
- */
-export interface Peaks {
+/** Min/max summary of a decoded buffer, plus raw data for deep zoom. */
+interface Peaks {
   min: Float32Array
   max: Float32Array
   bucketSize: number
@@ -43,11 +59,11 @@ export interface Peaks {
 
 interface StemChannel {
   info: StemInfo
-  buffer: AudioBuffer
-  peaks: Peaks
   gain: GainNode
   panner: StereoPannerNode
   analyser: AnalyserNode
+  buffer?: AudioBuffer
+  peaks?: Peaks
   source?: AudioBufferSourceNode
 }
 
@@ -57,7 +73,8 @@ const PEAK_BUCKET_SIZE = 256
 const START_DELAY = 0.05
 const RAMP_TIME_CONSTANT = 0.015
 
-export const dbToGain = (db: number) => (db <= MIN_DB ? 0 : Math.pow(10, db / 20))
+export const dbToGain = (db: number) =>
+  db <= MIN_DB ? 0 : Math.pow(10, db / 20)
 
 export const defaultStemMix = (): StemMix => ({
   volumeDb: 0,
@@ -100,70 +117,56 @@ const rms = (analyser: AnalyserNode, scratch: Float32Array) => {
 }
 
 /**
- * Plays a set of equal-length stems in sample-accurate sync through a simple
- * mixer graph: source -> gain -> panner -> analyser -> master -> destination.
+ * Plays one track's stems in sample-accurate sync. Each stem has a permanent
+ * mixer channel (source -> gain -> panner -> analyser -> master -> destination),
+ * so mix settings carry across tracks; loading a track swaps the buffers.
  */
 export class StemEngine {
   readonly ctx: AudioContext
-  private channels: StemChannel[] = []
+  private channels: StemChannel[]
   private master: GainNode
   private masterAnalyser: AnalyserNode
-  private scratch: Float32Array
+  private scratch = new Float32Array(1024)
   private listeners = new Set<() => void>()
 
   private startedAt = 0 // ctx time at which offset 0 of the current run would play
   private offset = 0 // position when paused
+  private loadToken = 0
   private state: EngineState
 
-  constructor(initialMix?: MixState) {
+  constructor(stems: StemInfo[], initialMix?: MixState) {
     this.ctx = new AudioContext()
     this.master = this.ctx.createGain()
     this.masterAnalyser = this.ctx.createAnalyser()
     this.masterAnalyser.fftSize = 1024
     this.master.connect(this.masterAnalyser)
     this.masterAnalyser.connect(this.ctx.destination)
-    this.scratch = new Float32Array(1024)
+
+    this.channels = stems.map((info) => {
+      const gain = this.ctx.createGain()
+      const panner = this.ctx.createStereoPanner()
+      const analyser = this.ctx.createAnalyser()
+      analyser.fftSize = 1024
+      gain.connect(panner)
+      panner.connect(analyser)
+      analyser.connect(this.master)
+      return { info, gain, panner, analyser }
+    })
+
+    const mix = initialMix ?? { stems: {}, masterDb: 0 }
+    const stemMix: Record<string, StemMix> = {}
+    for (const s of stems) {
+      stemMix[s.id] = { ...defaultStemMix(), ...mix.stems?.[s.id] }
+    }
     this.state = {
+      trackId: null,
       playing: false,
       duration: 0,
-      mix: initialMix ?? { stems: {}, masterDb: 0 },
-    }
-  }
-
-  async load(
-    baseUrl: string,
-    stems: StemInfo[],
-    onProgress?: (loaded: number, total: number) => void
-  ) {
-    let loaded = 0
-    onProgress?.(0, stems.length)
-    this.channels = await Promise.all(
-      stems.map(async (info) => {
-        const res = await fetch(baseUrl + info.file)
-        if (!res.ok) throw new Error(`Failed to load ${info.file}: ${res.status}`)
-        const buffer = await this.ctx.decodeAudioData(await res.arrayBuffer())
-        const gain = this.ctx.createGain()
-        const panner = this.ctx.createStereoPanner()
-        const analyser = this.ctx.createAnalyser()
-        analyser.fftSize = 1024
-        gain.connect(panner)
-        panner.connect(analyser)
-        analyser.connect(this.master)
-        onProgress?.(++loaded, stems.length)
-        return { info, buffer, peaks: computePeaks(buffer), gain, panner, analyser }
-      })
-    )
-    const stemMix = { ...this.state.mix.stems }
-    for (const ch of this.channels) {
-      stemMix[ch.info.id] = { ...defaultStemMix(), ...stemMix[ch.info.id] }
-    }
-    this.state = {
-      ...this.state,
-      duration: Math.max(0, ...this.channels.map((c) => c.buffer.duration)),
-      mix: { ...this.state.mix, stems: stemMix },
+      mix: { masterDb: mix.masterDb ?? 0, stems: stemMix },
+      loading: null,
+      detailVersion: 0,
     }
     this.applyMix(true)
-    this.emit()
   }
 
   // --- subscription -------------------------------------------------------
@@ -186,6 +189,60 @@ export class StemEngine {
     this.emit()
   }
 
+  // --- loading ------------------------------------------------------------
+
+  /**
+   * Stops playback, frees the current track's audio, and loads `track`.
+   * If another loadTrack call starts before this one finishes, this one is abandoned.
+   */
+  async loadTrack(baseUrl: string, track: TrackInfo) {
+    const token = ++this.loadToken
+    this.stopSources()
+    this.offset = 0
+    for (const ch of this.channels) {
+      ch.buffer = undefined
+      ch.peaks = undefined
+    }
+    let loaded = 0
+    const total = track.stems.length
+    this.setState({
+      trackId: track.id,
+      playing: false,
+      duration: track.duration,
+      loading: { loaded, total },
+      detailVersion: this.state.detailVersion + 1,
+    })
+
+    const results = await Promise.all(
+      track.stems.map(async (stemId) => {
+        const url = `${baseUrl}${track.id}/${stemId}.m4a`
+        const res = await fetch(url)
+        if (!res.ok) throw new Error(`Failed to load ${url}: ${res.status}`)
+        const buffer = await this.ctx.decodeAudioData(await res.arrayBuffer())
+        if (token === this.loadToken) {
+          this.setState({ loading: { loaded: ++loaded, total } })
+        }
+        return { stemId, buffer, peaks: computePeaks(buffer) }
+      })
+    )
+    if (token !== this.loadToken) return
+    for (const { stemId, buffer, peaks } of results) {
+      const ch = this.channels.find((c) => c.info.id === stemId)
+      if (ch) {
+        ch.buffer = buffer
+        ch.peaks = peaks
+      }
+    }
+    this.setState({
+      loading: null,
+      detailVersion: this.state.detailVersion + 1,
+    })
+  }
+
+  get ready() {
+    return this.state.trackId !== null && this.state.loading === null
+  }
+
   // --- transport ----------------------------------------------------------
 
   get position(): number {
@@ -193,32 +250,31 @@ export class StemEngine {
     return Math.min(this.state.duration, this.ctx.currentTime - this.startedAt)
   }
 
-  getPeaks(stemId: string): Peaks | undefined {
-    return this.channels.find((c) => c.info.id === stemId)?.peaks
-  }
-
   async play() {
-    if (this.state.playing || this.channels.length === 0) return
+    if (this.state.playing || !this.ready) return
     if (this.ctx.state === 'suspended') await this.ctx.resume()
     if (this.offset >= this.state.duration) this.offset = 0
     const when = this.ctx.currentTime + START_DELAY
     const offset = this.offset
     this.startedAt = when - offset
+    let longest: StemChannel | undefined
     for (const ch of this.channels) {
+      if (!ch.buffer || offset >= ch.buffer.duration) continue
       const src = this.ctx.createBufferSource()
       src.buffer = ch.buffer
       src.connect(ch.gain)
-      if (offset < ch.buffer.duration) src.start(when, offset)
+      src.start(when, offset)
       ch.source = src
+      if (!longest || ch.buffer.duration > (longest.buffer?.duration ?? 0)) {
+        longest = ch
+      }
     }
-    // Detect natural end of the song using the longest source.
-    const longest = this.channels.reduce((a, b) =>
-      a.buffer.duration >= b.buffer.duration ? a : b
-    )
-    const endedSource = longest.source
-    if (endedSource) {
+    // Detect the natural end of the track using the longest source.
+    const endedSource = longest?.source
+    if (longest && endedSource) {
+      const ch = longest
       endedSource.onended = () => {
-        if (longest.source === endedSource && this.state.playing) {
+        if (ch.source === endedSource && this.state.playing) {
           this.stopSources()
           this.offset = this.state.duration
           this.setState({ playing: false })
@@ -260,12 +316,40 @@ export class StemEngine {
         try {
           ch.source.stop()
         } catch {
-          // source may not have started yet
+          // not started yet
         }
         ch.source.disconnect()
         ch.source = undefined
       }
     }
+  }
+
+  // --- waveform data ------------------------------------------------------
+
+  /** Min/max sample value of a stem between t0 and t1 (seconds). */
+  peakRange(stemId: string, t0: number, t1: number): [number, number] {
+    const p = this.channels.find((c) => c.info.id === stemId)?.peaks
+    if (!p) return [0, 0]
+    const total = p.channels[0]?.length ?? 0
+    const s0 = Math.max(0, Math.floor(t0 * p.sampleRate))
+    const s1 = Math.min(total, Math.max(s0 + 1, Math.floor(t1 * p.sampleRate)))
+    let lo = 0
+    let hi = 0
+    if (s1 - s0 >= p.bucketSize) {
+      const b1 = Math.min(p.min.length, Math.floor(s1 / p.bucketSize))
+      for (let b = Math.floor(s0 / p.bucketSize); b < b1; b++) {
+        if (p.min[b] < lo) lo = p.min[b]
+        if (p.max[b] > hi) hi = p.max[b]
+      }
+    } else {
+      for (const data of p.channels) {
+        for (let i = s0; i < s1; i++) {
+          if (data[i] < lo) lo = data[i]
+          if (data[i] > hi) hi = data[i]
+        }
+      }
+    }
+    return [lo, hi]
   }
 
   // --- mixer --------------------------------------------------------------
@@ -308,15 +392,18 @@ export class StemEngine {
 
   // --- meters -------------------------------------------------------------
 
-  /** RMS levels (linear, 0..~1) per stem id plus 'master'. Cheap enough per frame. */
+  /** RMS levels (linear, 0..~1) per stem id plus 'master'. */
   getMeters(): Record<string, number> {
     const out: Record<string, number> = {}
-    for (const ch of this.channels) out[ch.info.id] = rms(ch.analyser, this.scratch)
+    for (const ch of this.channels) {
+      out[ch.info.id] = rms(ch.analyser, this.scratch)
+    }
     out['master'] = rms(this.masterAnalyser, this.scratch)
     return out
   }
 
   dispose() {
+    this.loadToken++
     this.stopSources()
     this.listeners.clear()
     this.ctx.close()

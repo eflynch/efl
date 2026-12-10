@@ -1,9 +1,0 @@
-{
-  "id": "song-1",
-  "title": "Test Song",
-  "stems": [
-    { "id": "drums", "name": "Drums", "file": "drums.m4a", "color": "#e0794c" },
-    { "id": "bass", "name": "Bass", "file": "bass.m4a", "color": "#5fb3d9" },
-    { "id": "keys", "name": "Keys", "file": "keys.m4a", "color": "#b78be0" }
-  ]
-}

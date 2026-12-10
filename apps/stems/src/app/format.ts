@@ -5,7 +5,8 @@ export const formatTime = (seconds: number) => {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-export const formatDb = (db: number) => (db <= -60 ? '-∞' : `${db > 0 ? '+' : ''}${db.toFixed(1)}`)
+export const formatDb = (db: number) =>
+  db <= -60 ? '-∞' : `${db > 0 ? '+' : ''}${db.toFixed(1)}`
 
 export const formatPan = (pan: number) => {
   if (Math.abs(pan) < 0.005) return 'C'

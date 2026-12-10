@@ -1,5 +1,4 @@
 import { PointerEvent, useEffect, useRef } from 'react'
-import { Peaks } from './audio/engine'
 import { useEngine, useEngineState } from './engine-context'
 import { formatTime } from './format'
 import { useFrame } from './use-frame'
@@ -47,11 +46,16 @@ export const Ruler = () => {
   const ticks = []
   const end = view.start + view.duration
   // Use integer multiples of step to avoid floating point drift.
-  for (let i = Math.ceil(view.start / step); i * step <= end; i++) ticks.push(i * step)
+  for (let i = Math.ceil(view.start / step); i * step <= end; i++)
+    ticks.push(i * step)
   return (
     <div className={styles.ruler} {...seek}>
       {ticks.map((t) => (
-        <span key={t} className={styles.tick} style={{ left: `${timeToPercent(t, view)}%` }}>
+        <span
+          key={t}
+          className={styles.tick}
+          style={{ left: `${timeToPercent(t, view)}%` }}
+        >
           {formatTick(t, step)}
         </span>
       ))}
@@ -75,7 +79,9 @@ export const Scrollbar = () => {
         let start = view.start
         if (e.target === e.currentTarget) {
           // Clicked outside the thumb: center the view there.
-          start = ((e.clientX - rect.left) / rect.width) * duration - view.duration / 2
+          start =
+            ((e.clientX - rect.left) / rect.width) * duration -
+            view.duration / 2
           setView(clampView({ start, duration: view.duration }, duration))
         }
         drag.current = { x: e.clientX, start, width: rect.width }
@@ -135,7 +141,9 @@ export const CommentLane = ({
   )
   return (
     <div
-      className={`${styles.commentLane} ${stemId === null ? styles.songLane : ''}`}
+      className={`${styles.commentLane} ${
+        stemId === null ? styles.songLane : ''
+      }`}
       title="Click to comment at this time"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onAdd(timeFromEvent(e, view), stemId)
@@ -144,7 +152,9 @@ export const CommentLane = ({
       {mine.map((c) => (
         <button
           key={c.id}
-          className={`${styles.marker} ${c.id === selectedId ? styles.markerSelected : ''}`}
+          className={`${styles.marker} ${
+            c.id === selectedId ? styles.markerSelected : ''
+          }`}
           style={{ left: `${timeToPercent(c.t, view)}%`, background: color }}
           title={`${formatTime(c.t)} ${c.authorName}: ${c.text}`}
           onClick={() => onSelect(c)}
@@ -154,7 +164,14 @@ export const CommentLane = ({
   )
 }
 
-const drawWaveform = (canvas: HTMLCanvasElement, peaks: Peaks, view: View, color: string) => {
+type PeakFn = (t0: number, t1: number) => [number, number]
+
+const drawWaveform = (
+  canvas: HTMLCanvasElement,
+  peakRange: PeakFn,
+  view: View,
+  color: string
+) => {
   const dpr = window.devicePixelRatio || 1
   const width = canvas.clientWidth
   const height = canvas.clientHeight
@@ -165,61 +182,53 @@ const drawWaveform = (canvas: HTMLCanvasElement, peaks: Peaks, view: View, color
   ctx.scale(dpr, dpr)
   ctx.fillStyle = color
   const mid = height / 2
-  const samplesPerPixel = (view.duration * peaks.sampleRate) / width
-  const startSample = view.start * peaks.sampleRate
-  const totalSamples = peaks.channels[0]?.length ?? 0
-  const useBuckets = samplesPerPixel >= peaks.bucketSize
-
+  const secondsPerPixel = view.duration / width
   for (let x = 0; x < width; x++) {
-    const s0 = Math.floor(startSample + x * samplesPerPixel)
-    const s1 = Math.max(s0 + 1, Math.floor(startSample + (x + 1) * samplesPerPixel))
-    if (s0 >= totalSamples) break
-    let lo = 0
-    let hi = 0
-    if (useBuckets) {
-      const b0 = Math.floor(s0 / peaks.bucketSize)
-      const b1 = Math.min(peaks.min.length, Math.max(b0 + 1, Math.floor(s1 / peaks.bucketSize)))
-      for (let b = b0; b < b1; b++) {
-        if (peaks.min[b] < lo) lo = peaks.min[b]
-        if (peaks.max[b] > hi) hi = peaks.max[b]
-      }
-    } else {
-      const end = Math.min(totalSamples, s1)
-      for (const data of peaks.channels) {
-        for (let i = s0; i < end; i++) {
-          if (data[i] < lo) lo = data[i]
-          if (data[i] > hi) hi = data[i]
-        }
-      }
-    }
+    const t0 = view.start + x * secondsPerPixel
+    const [lo, hi] = peakRange(t0, t0 + secondsPerPixel)
     const top = mid - hi * mid
     const bottom = mid - lo * mid
     ctx.fillRect(x, top, 1, Math.max(1, bottom - top))
   }
 }
 
-export const Waveform = ({ stemId, color }: { stemId: string; color: string }) => {
+export const Waveform = ({
+  stemId,
+  color,
+}: {
+  stemId: string
+  color: string
+}) => {
   const engine = useEngine()
+  const { detailVersion } = useEngineState()
   const { view } = useView()
   const canvas = useRef<HTMLCanvasElement>(null)
   const viewRef = useRef(view)
   viewRef.current = view
   const seek = useSeekHandlers()
-  const peaks = engine.getPeaks(stemId)
 
   // Redraw on resize.
   useEffect(() => {
     const el = canvas.current
-    if (!el || !peaks) return
-    const ro = new ResizeObserver(() => drawWaveform(el, peaks, viewRef.current, color))
+    if (!el) return
+    const peaks: PeakFn = (t0, t1) => engine.peakRange(stemId, t0, t1)
+    const ro = new ResizeObserver(() =>
+      drawWaveform(el, peaks, viewRef.current, color)
+    )
     ro.observe(el)
     return () => ro.disconnect()
-  }, [peaks, color])
+  }, [engine, stemId, color])
 
-  // Redraw on view change.
+  // Redraw on view change, or when a track's audio loads.
   useEffect(() => {
-    if (canvas.current && peaks) drawWaveform(canvas.current, peaks, view, color)
-  }, [peaks, view, color])
+    if (!canvas.current) return
+    drawWaveform(
+      canvas.current,
+      (t0, t1) => engine.peakRange(stemId, t0, t1),
+      view,
+      color
+    )
+  }, [engine, stemId, view, color, detailVersion])
 
   return (
     <div className={styles.waveform} {...seek}>

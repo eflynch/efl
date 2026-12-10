@@ -57,7 +57,11 @@ const Composer = ({
             Cancel
           </button>
         )}
-        <button type="submit" disabled={busy || !text.trim()} className={styles.primary}>
+        <button
+          type="submit"
+          disabled={busy || !text.trim()}
+          className={styles.primary}
+        >
           Post
         </button>
       </div>
@@ -134,7 +138,11 @@ export const CommentsPanel = ({
   const replies = (id: string) =>
     comments
       .filter((c) => c.parentId === id)
-      .sort((a, b) => (a.createdAt?.getTime() ?? Infinity) - (b.createdAt?.getTime() ?? Infinity))
+      .sort(
+        (a, b) =>
+          (a.createdAt?.getTime() ?? Infinity) -
+          (b.createdAt?.getTime() ?? Infinity)
+      )
 
   useEffect(() => {
     if (!selectedId) return
@@ -171,7 +179,12 @@ export const CommentsPanel = ({
             placeholder="Say something about this moment…"
             onCancel={onDraftCancel}
             onSubmit={async (text) => {
-              await onAdd({ t: draft.t, stemId: draft.stemId, parentId: null, text })
+              await onAdd({
+                t: draft.t,
+                stemId: draft.stemId,
+                parentId: null,
+                text,
+              })
               onDraftCancel()
             }}
           />
@@ -187,7 +200,9 @@ export const CommentsPanel = ({
           <div
             key={c.id}
             data-comment-id={c.id}
-            className={`${styles.thread} ${c.id === selectedId ? styles.threadSelected : ''}`}
+            className={`${styles.thread} ${
+              c.id === selectedId ? styles.threadSelected : ''
+            }`}
           >
             <div className={styles.threadHeader}>
               <button
@@ -199,7 +214,10 @@ export const CommentsPanel = ({
               >
                 {formatTime(c.t)}
               </button>
-              <span className={styles.stemTag} style={{ borderColor: stemColor(c.stemId) }}>
+              <span
+                className={styles.stemTag}
+                style={{ borderColor: stemColor(c.stemId) }}
+              >
                 {stemName(c.stemId)}
               </span>
             </div>
@@ -216,12 +234,20 @@ export const CommentsPanel = ({
                   placeholder="Reply…"
                   onCancel={() => setReplyTo(null)}
                   onSubmit={async (text) => {
-                    await onAdd({ t: c.t, stemId: c.stemId, parentId: c.id, text })
+                    await onAdd({
+                      t: c.t,
+                      stemId: c.stemId,
+                      parentId: c.id,
+                      text,
+                    })
                     setReplyTo(null)
                   }}
                 />
               ) : (
-                <button className={styles.linkButton} onClick={() => setReplyTo(c.id)}>
+                <button
+                  className={styles.linkButton}
+                  onClick={() => setReplyTo(c.id)}
+                >
                   reply
                 </button>
               ))}

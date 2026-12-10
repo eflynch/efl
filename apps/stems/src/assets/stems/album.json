@@ -1,0 +1,230 @@
+{
+  "id": "album-dec9",
+  "title": "Stems From November 2026 Recording Session",
+  "stems": [
+    {
+      "id": "kick",
+      "name": "Cajón Kick",
+      "color": "#e0794c"
+    },
+    {
+      "id": "snare",
+      "name": "Cajón Snare",
+      "color": "#e09a4c"
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "color": "#5fb3d9"
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "color": "#7cc36b"
+    },
+    {
+      "id": "mandolin",
+      "name": "Mandolin",
+      "color": "#a8c95a"
+    },
+    {
+      "id": "harmonica",
+      "name": "Harmonica",
+      "color": "#d9c25f"
+    },
+    {
+      "id": "trombone",
+      "name": "Trombone",
+      "color": "#d98f5f"
+    },
+    {
+      "id": "saw",
+      "name": "Saw",
+      "color": "#9fb0c0"
+    },
+    {
+      "id": "lead-evan",
+      "name": "Lead Evan Vox",
+      "color": "#b78be0"
+    },
+    {
+      "id": "lead-sam",
+      "name": "Lead Sam Vox",
+      "color": "#c98be0"
+    },
+    {
+      "id": "lead-veronica",
+      "name": "Lead Veronica Vox",
+      "color": "#e08bd0"
+    },
+    {
+      "id": "evan-vox",
+      "name": "Evan Vox",
+      "color": "#8b8be0"
+    },
+    {
+      "id": "deb-vox",
+      "name": "Deb Vox",
+      "color": "#8ba5e0"
+    },
+    {
+      "id": "drea-vox",
+      "name": "Drea Vox",
+      "color": "#8bc0e0"
+    },
+    {
+      "id": "tyler-vox",
+      "name": "Tyler Vox",
+      "color": "#8be0d5"
+    }
+  ],
+  "tracks": [
+    {
+      "id": "cows-corn-and-us",
+      "title": "Cows Corn and Us",
+      "duration": 247.7,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "trombone",
+        "saw",
+        "lead-sam",
+        "drea-vox"
+      ]
+    },
+    {
+      "id": "b-o",
+      "title": "B. O.",
+      "duration": 128.8,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "trombone",
+        "saw",
+        "lead-sam"
+      ]
+    },
+    {
+      "id": "rich-guys-running-the-world",
+      "title": "Rich Guys Running The World",
+      "duration": 200.9,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "trombone",
+        "saw",
+        "lead-sam"
+      ]
+    },
+    {
+      "id": "jesus",
+      "title": "Jesus",
+      "duration": 198.4,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "harmonica",
+        "saw",
+        "lead-sam",
+        "evan-vox",
+        "deb-vox",
+        "drea-vox",
+        "tyler-vox"
+      ]
+    },
+    {
+      "id": "bless-this-rain",
+      "title": "Bless This Rain",
+      "duration": 212.5,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "trombone",
+        "lead-sam"
+      ]
+    },
+    {
+      "id": "shopping-habit",
+      "title": "Shopping Habit",
+      "duration": 430.7,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "trombone",
+        "saw",
+        "lead-sam"
+      ]
+    },
+    {
+      "id": "old-sally",
+      "title": "Old Sally",
+      "duration": 365.7,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "trombone",
+        "saw",
+        "lead-sam"
+      ]
+    },
+    {
+      "id": "lazy-little-leftist",
+      "title": "Lazy Little Leftist",
+      "duration": 174.5,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "trombone",
+        "saw",
+        "lead-evan",
+        "lead-veronica"
+      ]
+    },
+    {
+      "id": "this-aint-your-race",
+      "title": "This Ain't Your Race",
+      "duration": 257.1,
+      "stems": [
+        "kick",
+        "snare",
+        "bass",
+        "guitar",
+        "mandolin",
+        "lead-evan"
+      ]
+    },
+    {
+      "id": "comfort-class-blues",
+      "title": "Comfort Class Blues",
+      "duration": 78.3,
+      "stems": [
+        "guitar",
+        "lead-sam"
+      ]
+    }
+  ]
+}

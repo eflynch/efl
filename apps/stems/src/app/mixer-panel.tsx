@@ -1,4 +1,4 @@
-import { SongManifest, StemInfo } from './audio/engine'
+import { StemInfo } from './audio/engine'
 import { PanKnob, VerticalFader } from './controls'
 import { useEngine, useEngineState } from './engine-context'
 import { formatDb, formatPan } from './format'
@@ -79,10 +79,10 @@ const MasterChannel = () => {
   )
 }
 
-export const MixerPanel = ({ song }: { song: SongManifest }) => (
+export const MixerPanel = ({ stems }: { stems: StemInfo[] }) => (
   <section className={styles.mixer} aria-label="Mixer">
     <div className={styles.channels}>
-      {song.stems.map((stem) => (
+      {stems.map((stem) => (
         <Channel key={stem.id} stem={stem} />
       ))}
     </div>
