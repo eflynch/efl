@@ -192,7 +192,7 @@
 }
 .channels { display: flex; flex: 1; overflow-x: auto; min-width: 0; }
 .channel {
-  width: 80px;
+  width: 92px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -201,9 +201,9 @@
   padding: 0 6px 8px;
   border-right: 1px solid var(--line);
 }
-.masterChannel { border-left: 2px solid var(--line); border-right: none; width: 90px; justify-content: flex-end; }
+.masterChannel { border-left: 2px solid var(--line); border-right: none; width: 110px; justify-content: flex-end; }
 .channelColor { align-self: stretch; height: 4px; margin: 0 -6px 4px; }
-.masterChannel .channelColor { margin-bottom: auto; }
+.masterChannel .channelColor { margin-bottom: 4px; }
 .channelButtons { display: flex; gap: 4px; }
 .channelReadout { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; height: 14px; }
 .channelName {
@@ -335,3 +335,12 @@
   color: var(--muted);
   z-index: 2;
 }
+
+/* focus / duck */
+.focusOn { background: var(--accent); border-color: var(--accent); color: white; }
+.ducked { opacity: 0.8; }
+.ducked .stripName, .ducked .channelName { font-style: italic; }
+.duck { display: flex; flex-direction: column; gap: 2px; align-self: stretch; margin-bottom: auto; }
+.duck input { width: 100%; }
+.duckLabel { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.duckValue { color: var(--text); font-variant-numeric: tabular-nums; }

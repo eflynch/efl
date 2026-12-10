@@ -1,19 +1,18 @@
-import { StemInfo } from './audio/engine'
+import { DEFAULT_DUCK_DB, DUCK_RANGE, StemInfo } from './audio/engine'
 import { PanKnob, VerticalFader } from './controls'
 import { useEngine, useEngineState } from './engine-context'
 import { formatDb, formatPan } from './format'
-import { Meter } from './mixer-strip'
+import { Meter, StemButtons, statusClass, useStemStatus } from './mixer-strip'
 import styles from './app.module.css'
 
 const Channel = ({ stem }: { stem: StemInfo }) => {
   const engine = useEngine()
   const { mix } = useEngineState()
+  const status = useStemStatus(stem.id)
   const m = mix.stems[stem.id]
   if (!m) return null
-  const anySolo = Object.values(mix.stems).some((s) => s.solo)
-  const silenced = m.mute || (anySolo && !m.solo)
   return (
-    <div className={`${styles.channel} ${silenced ? styles.silenced : ''}`}>
+    <div className={`${styles.channel} ${statusClass(status)}`}>
       <div
         className={styles.channelColor}
         style={{ background: stem.color ?? '#888' }}
@@ -25,20 +24,7 @@ const Channel = ({ stem }: { stem: StemInfo }) => {
       />
       <span className={styles.channelReadout}>{formatPan(m.pan)}</span>
       <div className={styles.channelButtons}>
-        <button
-          className={`${styles.ms} ${m.mute ? styles.muteOn : ''}`}
-          onClick={() => engine.setStemMix(stem.id, { mute: !m.mute })}
-          title="Mute"
-        >
-          M
-        </button>
-        <button
-          className={`${styles.ms} ${m.solo ? styles.soloOn : ''}`}
-          onClick={() => engine.setStemMix(stem.id, { solo: !m.solo })}
-          title="Solo"
-        >
-          S
-        </button>
+        <StemButtons stem={stem} />
       </div>
       <div className={styles.channelFader}>
         <VerticalFader
@@ -65,6 +51,25 @@ const MasterChannel = () => {
         className={styles.channelColor}
         style={{ background: 'var(--accent)' }}
       />
+      <label
+        className={styles.duck}
+        title="How far Focus turns down the other stems. Double-click to reset."
+      >
+        <span className={styles.duckLabel}>
+          Duck <span className={styles.duckValue}>{mix.duckDb} dB</span>
+        </span>
+        <input
+          type="range"
+          aria-label="Focus duck amount"
+          min={DUCK_RANGE.min}
+          max={DUCK_RANGE.max}
+          step={1}
+          value={mix.duckDb}
+          onChange={(e) => engine.setDuckDb(Number(e.target.value))}
+          onDoubleClick={() => engine.setDuckDb(DEFAULT_DUCK_DB)}
+          onKeyDown={(e) => e.stopPropagation()}
+        />
+      </label>
       <div className={styles.channelFader}>
         <VerticalFader
           label="Master volume"

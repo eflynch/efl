@@ -1,5 +1,11 @@
 import { useRef } from 'react'
-import { MAX_DB, MIN_DB, StemInfo } from './audio/engine'
+import {
+  MAX_DB,
+  MIN_DB,
+  StemInfo,
+  StemStatus,
+  stemStatus,
+} from './audio/engine'
 import { useEngine, useEngineState } from './engine-context'
 import { formatDb, formatPan } from './format'
 import { useFrame } from './use-frame'
@@ -59,6 +65,58 @@ export const Fader = ({
   </label>
 )
 
+/** Mute/solo/focus status of a stem, considering only the current track's stems. */
+export const useStemStatus = (stemId: string): StemStatus => {
+  const { mix, activeStems } = useEngineState()
+  return stemStatus(mix, stemId, activeStems)
+}
+
+export const statusClass = (status: StemStatus) =>
+  status === 'silent'
+    ? styles.silenced
+    : status === 'ducked'
+    ? styles.ducked
+    : ''
+
+export const StemButtons = ({ stem }: { stem: StemInfo }) => {
+  const engine = useEngine()
+  const { mix } = useEngineState()
+  const m = mix.stems[stem.id]
+  if (!m) return null
+  const toggle = (key: 'mute' | 'solo' | 'focus') =>
+    engine.setStemMix(stem.id, { [key]: !m[key] })
+  return (
+    <>
+      <button
+        className={`${styles.ms} ${m.mute ? styles.muteOn : ''}`}
+        onClick={() => toggle('mute')}
+        aria-pressed={m.mute}
+        title="Mute"
+      >
+        M
+      </button>
+      <button
+        className={`${styles.ms} ${m.solo ? styles.soloOn : ''}`}
+        onClick={() => toggle('solo')}
+        aria-pressed={m.solo}
+        title="Solo: only soloed stems are heard"
+      >
+        S
+      </button>
+      <button
+        className={`${styles.ms} ${m.focus ? styles.focusOn : ''}`}
+        onClick={() => toggle('focus')}
+        aria-pressed={m.focus}
+        title={`Focus: other stems are turned down by ${Math.abs(
+          mix.duckDb
+        )} dB`}
+      >
+        F
+      </button>
+    </>
+  )
+}
+
 export const StemStrip = ({
   stem,
   index,
@@ -68,12 +126,11 @@ export const StemStrip = ({
 }) => {
   const engine = useEngine()
   const { mix } = useEngineState()
+  const status = useStemStatus(stem.id)
   const m = mix.stems[stem.id]
   if (!m) return null
-  const anySolo = Object.values(mix.stems).some((s) => s.solo)
-  const silenced = m.mute || (anySolo && !m.solo)
   return (
-    <div className={`${styles.strip} ${silenced ? styles.silenced : ''}`}>
+    <div className={`${styles.strip} ${statusClass(status)}`}>
       <div className={styles.stripHeader}>
         <span
           className={styles.swatch}
@@ -81,20 +138,7 @@ export const StemStrip = ({
         />
         <span className={styles.stripIndex}>{index + 1}</span>
         <span className={styles.stripName}>{stem.name}</span>
-        <button
-          className={`${styles.ms} ${m.mute ? styles.muteOn : ''}`}
-          onClick={() => engine.setStemMix(stem.id, { mute: !m.mute })}
-          title="Mute"
-        >
-          M
-        </button>
-        <button
-          className={`${styles.ms} ${m.solo ? styles.soloOn : ''}`}
-          onClick={() => engine.setStemMix(stem.id, { solo: !m.solo })}
-          title="Solo"
-        >
-          S
-        </button>
+        <StemButtons stem={stem} />
       </div>
       <Fader
         label={`${stem.name} volume`}

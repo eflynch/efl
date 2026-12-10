@@ -28,11 +28,38 @@ export interface StemMix {
   pan: number // -1 .. 1
   mute: boolean
   solo: boolean
+  /** When any stem is focused, unfocused stems are turned down by `duckDb`. */
+  focus: boolean
 }
 
 export interface MixState {
   stems: Record<string, StemMix>
   masterDb: number
+  /** Attenuation applied to unfocused stems while any stem is focused. */
+  duckDb: number
+}
+
+export const DEFAULT_DUCK_DB = -15
+export const DUCK_RANGE = { min: -40, max: -3 }
+
+export type StemStatus = 'normal' | 'ducked' | 'silent'
+
+/**
+ * How a stem is affected by mute/solo/focus. Only stems in `activeStems` (those
+ * playing in the current track) count toward "any solo"/"any focus".
+ * Precedence: mute > solo > focus.
+ */
+export const stemStatus = (
+  mix: MixState,
+  stemId: string,
+  activeStems: string[]
+): StemStatus => {
+  const m = mix.stems[stemId]
+  if (!m || m.mute) return 'silent'
+  const active = activeStems.map((id) => mix.stems[id]).filter(Boolean)
+  if (active.some((s) => s.solo)) return m.solo ? 'normal' : 'silent'
+  if (active.some((s) => s.focus)) return m.focus ? 'normal' : 'ducked'
+  return 'normal'
 }
 
 export interface LoadProgress {
@@ -43,6 +70,8 @@ export interface LoadProgress {
 export interface EngineState {
   /** Track whose audio is loaded (or loading). */
   trackId: string | null
+  /** Stems that play in the current track. */
+  activeStems: string[]
   playing: boolean
   duration: number
   mix: MixState
@@ -85,6 +114,7 @@ export const defaultStemMix = (): StemMix => ({
   pan: 0,
   mute: false,
   solo: false,
+  focus: false,
 })
 
 const computePeaks = (buffer: AudioBuffer): Peaks => {
@@ -157,16 +187,21 @@ export class StemEngine {
       return { info, gain, panner, analyser }
     })
 
-    const mix = initialMix ?? { stems: {}, masterDb: 0 }
+    const mix: Partial<MixState> = initialMix ?? {}
     const stemMix: Record<string, StemMix> = {}
     for (const s of stems) {
       stemMix[s.id] = { ...defaultStemMix(), ...mix.stems?.[s.id] }
     }
     this.state = {
       trackId: null,
+      activeStems: [],
       playing: false,
       duration: 0,
-      mix: { masterDb: mix.masterDb ?? 0, stems: stemMix },
+      mix: {
+        masterDb: mix.masterDb ?? 0,
+        duckDb: mix.duckDb ?? DEFAULT_DUCK_DB,
+        stems: stemMix,
+      },
       loading: null,
       detailVersion: 0,
     }
@@ -211,11 +246,13 @@ export class StemEngine {
     const total = track.stems.length
     this.setState({
       trackId: track.id,
+      activeStems: track.stems,
       playing: false,
       duration: track.duration,
       loading: { loaded, total },
       detailVersion: this.state.detailVersion + 1,
     })
+    this.applyMix(true)
 
     const results = await Promise.all(
       track.stems.map(async (stemId) => {
@@ -375,21 +412,29 @@ export class StemEngine {
     this.emit()
   }
 
+  setDuckDb(db: number) {
+    const duckDb = Math.max(DUCK_RANGE.min, Math.min(DUCK_RANGE.max, db))
+    this.state = { ...this.state, mix: { ...this.state.mix, duckDb } }
+    this.applyMix()
+    this.emit()
+  }
+
   private applyMix(immediate = false) {
-    const { stems, masterDb } = this.state.mix
-    const anySolo = Object.values(stems).some((s) => s.solo)
+    const { mix, activeStems } = this.state
     const now = this.ctx.currentTime
     const set = (param: AudioParam, value: number) => {
       if (immediate) param.value = value
       else param.setTargetAtTime(value, now, RAMP_TIME_CONSTANT)
     }
     for (const ch of this.channels) {
-      const m = stems[ch.info.id] ?? defaultStemMix()
-      const audible = anySolo ? m.solo && !m.mute : !m.mute
-      set(ch.gain.gain, audible ? dbToGain(m.volumeDb) : 0)
+      const m = mix.stems[ch.info.id] ?? defaultStemMix()
+      const status = stemStatus(mix, ch.info.id, activeStems)
+      const factor =
+        status === 'silent' ? 0 : status === 'ducked' ? dbToGain(mix.duckDb) : 1
+      set(ch.gain.gain, dbToGain(m.volumeDb) * factor)
       set(ch.panner.pan, m.pan)
     }
-    set(this.master.gain, dbToGain(masterDb))
+    set(this.master.gain, dbToGain(mix.masterDb))
   }
 
   // --- meters -------------------------------------------------------------
