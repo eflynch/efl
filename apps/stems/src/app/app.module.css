@@ -344,3 +344,15 @@
 .duck input { width: 100%; }
 .duckLabel { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
 .duckValue { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* frozen timeline header: stays at the top while the stem list scrolls */
+.stickyHead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--line), 0 4px 8px rgba(0, 0, 0, 0.25);
+}
+.strips .stickyHead { background: var(--bg-2); }
+.playhead { z-index: 4; }
+.lanesLoading { z-index: 5; }

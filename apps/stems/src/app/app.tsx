@@ -235,6 +235,7 @@ const TrackView = ({
   viewRef.current = view
   const viewValue = useMemo(() => ({ view, setView }), [view, setView])
   const lanesRef = useRef<HTMLDivElement>(null)
+  const headRef = useRef<HTMLDivElement>(null)
 
   const stepTrack = useCallback(
     (delta: number) => {
@@ -245,8 +246,11 @@ const TrackView = ({
     [album.tracks, onSelectTrack, track.id]
   )
 
-  // Over the timeline: vertical scroll and trackpad pinch zoom around the cursor;
-  // horizontal swipe or shift+wheel scrolls in time.
+  // Wheel over the lanes:
+  // - horizontal swipe or shift+wheel scrolls in time (anywhere);
+  // - trackpad pinch (ctrl+wheel) zooms around the cursor (anywhere);
+  // - plain vertical scroll zooms only over the frozen timeline header, and
+  //   otherwise scrolls the stem list normally.
   useEffect(() => {
     const el = lanesRef.current
     if (!el) return
@@ -258,6 +262,8 @@ const TrackView = ({
       const deltaX = e.deltaX * unit
       const deltaY = e.deltaY * unit
       const horizontal = e.shiftKey || Math.abs(deltaX) > Math.abs(deltaY)
+      const overHead = headRef.current?.contains(e.target as Node) ?? false
+      if (!horizontal && !e.ctrlKey && !overHead) return // let the page scroll
       e.preventDefault()
       if (horizontal) {
         const dx = deltaX || deltaY
@@ -356,22 +362,30 @@ const TrackView = ({
         <div className={styles.body}>
           <main className={styles.tracks}>
             <div className={styles.strips}>
-              <div className={styles.rulerSpacer} />
-              <div className={styles.songLaneLabel}>Track comments</div>
+              <div className={styles.stickyHead}>
+                <div className={styles.rulerSpacer} />
+                <div className={styles.songLaneLabel}>Track comments</div>
+              </div>
               {stems.map((stem, i) => (
                 <StemStrip key={stem.id} stem={stem} index={i} />
               ))}
             </div>
             <div className={styles.lanes} ref={lanesRef}>
-              <Scrollbar />
-              <Ruler />
-              <CommentLane
-                comments={comments}
-                stemId={null}
-                selectedId={selectedId}
-                onAdd={startDraft}
-                onSelect={select}
-              />
+              <div
+                className={styles.stickyHead}
+                ref={headRef}
+                title="Scroll here to zoom"
+              >
+                <Scrollbar />
+                <Ruler />
+                <CommentLane
+                  comments={comments}
+                  stemId={null}
+                  selectedId={selectedId}
+                  onAdd={startDraft}
+                  onSelect={select}
+                />
+              </div>
               {stems.map((stem) => (
                 <div key={stem.id} className={styles.stemLane}>
                   <Waveform stemId={stem.id} color={stem.color ?? '#aaa'} />
