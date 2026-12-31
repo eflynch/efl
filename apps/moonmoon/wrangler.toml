@@ -4,13 +4,13 @@ compatibility_date = "2025-11-01"
 pages_build_output_dir = "../../dist/apps/moonmoon"
 
 [vars]
-# Fill these in from Zero Trust > Access > Applications (see README).
-ACCESS_TEAM_DOMAIN = ""  # e.g. "moonmoon.cloudflareaccess.com"
-ACCESS_AUD = ""          # the application's "Application Audience (AUD) Tag"
+# From Zero Trust > Access controls > Applications (see README). Not secret.
+ACCESS_TEAM_DOMAIN = "delicate-dew-9d89.cloudflareaccess.com"
+ACCESS_AUD = "6445a96f2ab378813e9602977cc4d28472e95b05284026e5e48985d7ca092119"
 # For the People admin page (see README). CF_API_TOKEN and ADMIN_EMAILS
 # are secrets; set them with `wrangler pages secret put`, not here.
 CF_ACCOUNT_ID = "72b421a8904a14fbaf78f376cad9efd4"
-ACCESS_GROUP_ID = ""     # the "Housemates" Access rule group
+ACCESS_GROUP_ID = "88bf7721-db51-40fe-b5e1-5e7b24a3b086"
 
 [[d1_databases]]
 binding = "DB"
