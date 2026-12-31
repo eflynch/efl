@@ -1,0 +1,50 @@
+{
+  "name": "moonmoon",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/moonmoon/src",
+  "projectType": "application",
+  "targets": {
+    "api": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/moonmoon",
+        "command": "mkdir -p ../../dist/apps/moonmoon && npx wrangler pages dev --port 8788 --d1 DB=00000000-0000-0000-0000-000000000000 --r2 IMAGES=moonmoon-images"
+      }
+    },
+    "dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "parallel": true,
+        "commands": ["npx nx run moonmoon:api", "npx nx run moonmoon:serve"]
+      }
+    },
+    "db-migrate-local": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/moonmoon",
+        "command": "npx wrangler d1 migrations apply moonmoon --local"
+      }
+    },
+    "db-migrate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/moonmoon",
+        "command": "npx wrangler d1 migrations apply moonmoon --remote"
+      }
+    },
+    "typecheck-functions": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/moonmoon",
+        "command": "npx tsc -p tsconfig.functions.json"
+      }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash apps/moonmoon/scripts/deploy.sh"
+      }
+    }
+  },
+  "tags": []
+}

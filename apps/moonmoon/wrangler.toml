@@ -1,0 +1,24 @@
+# Cloudflare Pages project for moonmoon.fyi. Run wrangler from apps/moonmoon.
+name = "moonmoon"
+compatibility_date = "2025-11-01"
+pages_build_output_dir = "../../dist/apps/moonmoon"
+
+[vars]
+# Fill these in from Zero Trust > Access > Applications (see README).
+ACCESS_TEAM_DOMAIN = ""  # e.g. "moonmoon.cloudflareaccess.com"
+ACCESS_AUD = ""          # the application's "Application Audience (AUD) Tag"
+# For the People admin page (see README). CF_API_TOKEN and ADMIN_EMAILS
+# are secrets; set them with `wrangler pages secret put`, not here.
+CF_ACCOUNT_ID = ""
+ACCESS_GROUP_ID = ""     # the "Housemates" Access rule group
+
+[[d1_databases]]
+binding = "DB"
+database_name = "moonmoon"
+# Replace with the id printed by `npx wrangler d1 create moonmoon`.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "moonmoon-images"
