@@ -9,14 +9,15 @@ ACCESS_TEAM_DOMAIN = ""  # e.g. "moonmoon.cloudflareaccess.com"
 ACCESS_AUD = ""          # the application's "Application Audience (AUD) Tag"
 # For the People admin page (see README). CF_API_TOKEN and ADMIN_EMAILS
 # are secrets; set them with `wrangler pages secret put`, not here.
-CF_ACCOUNT_ID = ""
+CF_ACCOUNT_ID = "72b421a8904a14fbaf78f376cad9efd4"
 ACCESS_GROUP_ID = ""     # the "Housemates" Access rule group
 
 [[d1_databases]]
 binding = "DB"
 database_name = "moonmoon"
-# Replace with the id printed by `npx wrangler d1 create moonmoon`.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "ce837564-4643-4e9b-abfb-96bf020ccccd"
+# Local development uses this id, matching --d1 in project.json.
+preview_database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [[r2_buckets]]

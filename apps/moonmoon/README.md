@@ -33,7 +33,7 @@ npx nx run moonmoon:dev                                       # API on :8788, ap
 
 Access doesn't exist locally. In its place, `DEV_USER_EMAIL` in `.dev.vars` signs every request in as that address. The calendar shows sample events. The People page edits a made-up list that resets when the dev server reloads. `.dev.vars` is never deployed; don't set that variable in Cloudflare.
 
-`wrangler pages dev` (4.x) doesn't take bindings from `wrangler.toml`, so the `api` target passes `--d1 DB=…` and `--r2 IMAGES=…` explicitly. The id must match `database_id` in `wrangler.toml`, which is where the local migrations were applied.
+`wrangler pages dev` (4.x) doesn't take bindings from `wrangler.toml`, so the `api` target passes `--d1 DB=…` and `--r2 IMAGES=…` explicitly. The id must match `preview_database_id` in `wrangler.toml`, which is where the local migrations were applied.
 
 Other targets:
 
@@ -48,7 +48,7 @@ Other targets:
    npx wrangler login
    npx wrangler d1 create moonmoon
    ```
-   Then paste the printed `database_id` into `wrangler.toml`. Also update the `--d1 DB=…` id in `project.json`, or re-run `db-migrate-local` afterwards.
+   Then paste the printed `database_id` into `wrangler.toml`.
 3. **Image bucket.** Enable R2 in the Cloudflare dashboard, then run `npx wrangler r2 bucket create moonmoon-images`.
 4. **Pages project.** Run `npx wrangler pages project create moonmoon --production-branch main`. Then, in the dashboard, go to Workers & Pages → moonmoon → Custom domains and add `moonmoon.fyi` (optionally `www.moonmoon.fyi` too).
 5. **Access.** In Zero Trust:
