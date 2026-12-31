@@ -4,6 +4,7 @@ import { Calendar } from './calendar/calendar';
 import { HouseHome } from './house/house-home';
 import { HouseLayout } from './house/house-layout';
 import { Housemates } from './house/housemates';
+import { UsernamePage } from './house/username';
 import { Landing } from './public/landing';
 import { Directory } from './wiki/directory';
 import { Images } from './wiki/images';
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/house" element={<HouseLayout />}>
           <Route index element={<HouseHome />} />
+          <Route path="username" element={<UsernamePage />} />
           <Route path="calendar" element={<Calendar />} />
           <Route element={<Directory />}>
             <Route path="wiki" element={<WikiIndex />} />

@@ -9,13 +9,14 @@ House website for the Moon Moon Farm co-op.
 | `/house/wiki` | Wiki index, `/house/wiki/:slug`, `…/edit`, `…/history` | Housemates |
 | `/house/calendar` | The house's Google Calendar, view-only | Housemates |
 | `/house/images` | Every uploaded image, where it's used, and a delete button | Housemates |
+| `/house/username` | Pick the name others see on your edits | Housemates |
 | `/house/people` | Add and remove the people who can sign in | Admins |
 | `/api/*` | Wiki API (Pages Functions in `functions/`) | Housemates |
 
 Everything runs on Cloudflare:
 
 - **Pages** hosts the static React build and runs `functions/` as the API.
-- **D1** (SQLite) stores the wiki: `pages` holds the current text, `revisions` keeps every saved version. The schema is in `migrations/`.
+- **D1** (SQLite) stores the wiki: `pages` holds the current text, `revisions` keeps every saved version. `usernames` maps each email to the name its owner picked; edits are stored by email, so a new name shows on old edits too. The schema is in `migrations/`.
 - **R2** stores images added to wiki pages, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
 - **Access** (Zero Trust) puts a login in front of `/house*` and `/api/*`. Whoever is in the "Housemates" Access rule group is a housemate; the app has no accounts of its own. Admins (`ADMIN_EMAILS`) edit that group from `/house/people`. As a second line of defense, the API also checks the Access JWT itself (`server/access.ts`).
 

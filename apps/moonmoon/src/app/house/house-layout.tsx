@@ -1,7 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { isSessionExpired } from '../api';
-import { who } from '../format';
 import { HowlingMoons } from '../moon/howling-moons';
 import { Breadcrumbs } from '../wiki/breadcrumbs';
 import { HouseProvider, useHouse } from './house-context';
@@ -17,13 +16,14 @@ export function HouseLayout() {
       </main>
       <footer className={styles.footer}>
         <Link to="/house/wiki">Directory</Link>
+        <Link to="/house/username">Your username</Link>
       </footer>
     </HouseProvider>
   );
 }
 
 function Header() {
-  const { email, links } = useHouse();
+  const { email, links, who } = useHouse();
   const { pathname } = useLocation();
   // The home page is itself a wiki page.
   const onWikiPage = pathname === '/house' || pathname.startsWith('/house/wiki/');
@@ -49,7 +49,9 @@ function Header() {
           ))}
         </nav>
         <div className={styles.user}>
-          {email && <span title={email}>{who(email)}</span>}
+          {email && <span title={email}>
+              <Link to="/house/username">{who(email)}</Link>
+            </span>}
           <a href="/cdn-cgi/access/logout">Sign out</a>
         </div>
       </div>

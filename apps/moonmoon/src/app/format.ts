@@ -21,8 +21,3 @@ export function timeAgo(iso: string, now = Date.now()): string {
 export function fullDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
-
-/** "alex@example.com" -> "alex" */
-export function who(email: string): string {
-  return email.split('@')[0];
-}

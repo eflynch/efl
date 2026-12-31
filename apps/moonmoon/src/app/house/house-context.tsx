@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { HouseLink } from '../../shared/links';
+import { nameFromEmail, type Usernames } from '../../shared/usernames';
 import type { PageSummary } from '../../shared/wiki';
 import { api } from '../api';
 
@@ -9,6 +10,11 @@ interface HouseContextValue {
   isAdmin: boolean;
   /** Expense tracker, shared drive and so on: whichever are set up. */
   links: HouseLink[];
+  /** Chosen usernames by email. null until loaded. */
+  usernames: Usernames | null;
+  setUsernames: (usernames: Usernames) => void;
+  /** What to call someone: their username, or the start of their email. */
+  who: (email: string) => string;
   /** All wiki pages, most recently edited first. null until loaded. */
   pages: PageSummary[] | null;
   pageExists: (slug: string) => boolean;
@@ -22,6 +28,7 @@ export function HouseProvider({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [links, setLinks] = useState<HouseLink[]>([]);
+  const [usernames, setUsernames] = useState<Usernames | null>(null);
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [error, setError] = useState<unknown>(null);
 
@@ -39,6 +46,8 @@ export function HouseProvider({ children }: { children: ReactNode }) {
       setIsAdmin(me.isAdmin);
       setLinks(me.links);
     }, setError);
+    // Without usernames the site still works; people just show as their email names.
+    api.listUsernames().then(setUsernames, () => undefined);
     refreshPages();
   }, [refreshPages]);
 
@@ -48,13 +57,16 @@ export function HouseProvider({ children }: { children: ReactNode }) {
       email,
       isAdmin,
       links,
+      usernames,
+      setUsernames,
+      who: (address: string) => usernames?.[address.toLowerCase()] ?? nameFromEmail(address),
       pages,
       // Until the list loads, assume links are fine rather than flashing red.
       pageExists: (slug: string) => pages === null || slugs.has(slug),
       refreshPages,
       error,
     };
-  }, [email, isAdmin, links, pages, refreshPages, error]);
+  }, [email, isAdmin, links, usernames, pages, refreshPages, error]);
 
   return <HouseContext.Provider value={value}>{children}</HouseContext.Provider>;
 }

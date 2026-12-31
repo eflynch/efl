@@ -3,13 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { slugify } from '../../shared/wiki';
 import { api } from '../api';
-import { fullDate, timeAgo, who } from '../format';
+import { fullDate, timeAgo } from '../format';
 import { useHouse } from '../house/house-context';
 import { useAsync } from '../use-async';
 import styles from './wiki.module.css';
 
 export function WikiIndex() {
-  const { pages } = useHouse();
+  const { pages, who } = useHouse();
   const [deleted] = useAsync(api.listDeletedPages, []);
   const navigate = useNavigate();
   const [query, setQuery] = useState('');

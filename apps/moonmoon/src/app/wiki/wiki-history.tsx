@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { api } from '../api';
-import { fullDate, timeAgo, who } from '../format';
+import { fullDate, timeAgo } from '../format';
 import { useHouse } from '../house/house-context';
 import { ErrorNotice } from '../house/house-layout';
 import { useAsync } from '../use-async';
@@ -11,6 +11,7 @@ import styles from './wiki.module.css';
 
 export function WikiHistory() {
   const { slug = '' } = useParams();
+  const { who } = useHouse();
   const [params, setParams] = useSearchParams();
   const selectedId = Number(params.get('rev')) || null;
 
@@ -76,7 +77,7 @@ export function WikiHistory() {
 
 function RevisionView({ slug, id, currentVersion }: { slug: string; id: number; currentVersion: number }) {
   const navigate = useNavigate();
-  const { refreshPages } = useHouse();
+  const { refreshPages, who } = useHouse();
   const [state] = useAsync(() => api.getRevision(slug, id), [slug, id]);
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState<unknown>(null);

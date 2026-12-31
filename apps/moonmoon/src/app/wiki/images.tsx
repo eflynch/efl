@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 
 import type { ImageInfo } from '../../shared/images';
 import { api } from '../api';
-import { fullDate, timeAgo, who } from '../format';
+import { fullDate, timeAgo } from '../format';
+import { useHouse } from '../house/house-context';
 import { ErrorNotice } from '../house/house-layout';
 import { useAsync } from '../use-async';
 import styles from './wiki.module.css';
@@ -15,6 +16,7 @@ const PAGE_SIZE = 60;
 
 /** Every uploaded image, where it's used, and a way to delete it. */
 export function Images() {
+  const { who } = useHouse();
   const [state] = useAsync(api.listImages, []);
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState('');
@@ -136,6 +138,7 @@ function ImageDialog({
   onDelete: () => void;
   onClose: () => void;
 }) {
+  const { who } = useHouse();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;

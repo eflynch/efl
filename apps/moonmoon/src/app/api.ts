@@ -2,6 +2,7 @@ import type { CalendarResponse } from '../shared/calendar';
 import type { Housemate, RemoveHousemateResult } from '../shared/housemates';
 import type { ImageInfo, UploadedImage } from '../shared/images';
 import type { HouseLink } from '../shared/links';
+import type { Usernames } from '../shared/usernames';
 import type {
   DeletedPage,
   Page,
@@ -75,6 +76,13 @@ export const api = {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(req),
+    }),
+  listUsernames: () => request<Usernames>('/api/usernames'),
+  setUsername: (username: string) =>
+    request<Usernames>('/api/usernames', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username }),
     }),
   getCalendar: (from: Date, to: Date) =>
     request<CalendarResponse>(`/api/calendar?from=${from.toISOString()}&to=${to.toISOString()}`),

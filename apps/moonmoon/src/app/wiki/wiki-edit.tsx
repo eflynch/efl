@@ -4,7 +4,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IMAGE_TOO_BIG, IMAGE_TYPES, MAX_IMAGE_BYTES, UNSUPPORTED_IMAGE } from '../../shared/images';
 import { titleFromSlug, type Page } from '../../shared/wiki';
 import { api, ApiError, ConflictError } from '../api';
-import { who } from '../format';
 import { useHouse } from '../house/house-context';
 import { ErrorNotice } from '../house/house-layout';
 import { useAsync } from '../use-async';
@@ -237,6 +236,7 @@ function ConflictNotice({
   onKeepMine: () => void;
   onTakeTheirs: () => void;
 }) {
+  const { who } = useHouse();
   return (
     <div className={`notice notice-danger ${styles.conflict}`}>
       <p style={{ marginTop: 0 }}>

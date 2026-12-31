@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { HOME_SLUG, titleFromSlug, type Page } from '../../shared/wiki';
 import { api } from '../api';
-import { fullDate, timeAgo, who } from '../format';
+import { fullDate, timeAgo } from '../format';
 import { useHouse } from '../house/house-context';
 import { ErrorNotice } from '../house/house-layout';
 import { useAsync } from '../use-async';
@@ -43,7 +43,7 @@ export function PageView({ slug }: { slug: string }) {
 function ExistingPage({ page }: { page: Page }) {
   const { slug } = page;
   const navigate = useNavigate();
-  const { refreshPages } = useHouse();
+  const { refreshPages, who } = useHouse();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<unknown>(null);
 

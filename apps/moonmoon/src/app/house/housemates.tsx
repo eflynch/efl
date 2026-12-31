@@ -16,7 +16,7 @@ export function Housemates() {
 }
 
 function HousemateList() {
-  const { email: me } = useHouse();
+  const { email: me, usernames } = useHouse();
   const [state] = useAsync(api.listHousemates, []);
   const [updated, setUpdated] = useState<Housemate[] | null>(null);
   const [newEmail, setNewEmail] = useState('');
@@ -87,6 +87,7 @@ function HousemateList() {
         {housemates.map((h) => (
           <li key={h.email}>
             <span>
+              {usernames?.[h.email] && <strong>{usernames[h.email]} </strong>}
               {h.email}
               {h.email === me?.toLowerCase() && <span className="muted"> (you)</span>}
             </span>
