@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
+import { HOME_SLUG } from '../../shared/wiki';
+import { ComingUp } from '../calendar/calendar';
 import { fullDate, timeAgo, who } from '../format';
 import { PageView } from '../wiki/wiki-page';
 import { useHouse } from './house-context';
@@ -10,14 +12,33 @@ export function HouseHome() {
     <div className={styles.homeGrid}>
       <PageView slug="home" />
       <aside className={styles.sidebar}>
+        <ComingUp className={styles.comingUp} listClassName={styles.recent} metaClassName={styles.recentMeta} />
         <RecentChanges limit={20} />
         <div className={styles.sidebarActions}>
           <Link className="btn" to="/house/wiki">
             All pages
           </Link>
+          <WanderButton />
         </div>
       </aside>
     </div>
+  );
+}
+
+/** Opens a random wiki page. */
+function WanderButton() {
+  const { pages } = useHouse();
+  const navigate = useNavigate();
+  const elsewhere = (pages ?? []).filter((p) => p.slug !== HOME_SLUG);
+  return (
+    <button
+      className="btn"
+      title="Open a random page"
+      disabled={elsewhere.length === 0}
+      onClick={() => navigate(`/house/wiki/${elsewhere[Math.floor(Math.random() * elsewhere.length)].slug}`)}
+    >
+      Wander
+    </button>
   );
 }
 

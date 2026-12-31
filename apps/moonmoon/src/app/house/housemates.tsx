@@ -64,7 +64,6 @@ function HousemateList() {
 
   return (
     <div className={styles.housemates}>
-      <h1>People</h1>
       <p className="muted">These people can sign in, and read and edit everything in the house site.</p>
 
       <form className={styles.addHousemate} onSubmit={add}>

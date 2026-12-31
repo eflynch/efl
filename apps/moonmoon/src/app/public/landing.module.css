@@ -24,8 +24,6 @@
     radial-gradient(1px 1px at 54% 46%, #fff 50%, transparent 51%);
 }
 
-.mark { position: relative; color: #e9c46a; }
-
 .title {
   position: relative;
   font-size: clamp(2.4rem, 8vw, 4rem);

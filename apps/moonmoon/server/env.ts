@@ -13,6 +13,14 @@ export interface Env {
   CF_ACCOUNT_ID?: string;
   /** The Access rule group that lists the housemates. */
   ACCESS_GROUP_ID?: string;
+  /** Secret: the JSON key of the Google service account the house calendar is shared with. */
+  GOOGLE_SERVICE_ACCOUNT_KEY?: string;
+  /** Secret, since it can be someone's email address. */
+  GOOGLE_CALENDAR_ID?: string;
+  /** Secret: the house's Spliit group. Anyone who has this link can open the group. */
+  EXPENSES_URL?: string;
+  /** Secret: the house's shared Google Drive folder. */
+  DRIVE_URL?: string;
   /**
    * Local development only (set in .dev.vars, never in production):
    * pretend every request is signed in as this email.

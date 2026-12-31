@@ -12,6 +12,27 @@
 
 .meta { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
 
+/* Breadcrumbs */
+.breadcrumbs { margin: -12px 0 16px; font-size: 14px; color: var(--muted); }
+.breadcrumbs ol { list-style: none; display: flex; flex-wrap: wrap; margin: 0; padding: 0; }
+.breadcrumbs li { overflow-wrap: anywhere; }
+.breadcrumbs li + li::before, .skipped::after { content: '›'; margin: 0 8px; }
+.breadcrumbs a { color: inherit; text-decoration: none; }
+.breadcrumbs a:hover { color: var(--text); text-decoration: underline; }
+.breadcrumbs [aria-current] { color: var(--text); }
+
+/* Directory */
+.sections { display: flex; gap: 4px; margin: 12px 0 20px; border-bottom: 1px solid var(--line); }
+.sections a {
+  padding: 8px 12px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+.sections a:hover { color: var(--text); }
+.sections a[aria-current='page'] { color: var(--text); border-bottom-color: var(--accent); }
+
 /* Index */
 .indexTools {
   display: grid;

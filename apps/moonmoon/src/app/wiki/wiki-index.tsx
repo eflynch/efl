@@ -32,10 +32,6 @@ export function WikiIndex() {
 
   return (
     <div>
-      <div className={styles.pageHeader}>
-        <h1 className={styles.title}>Wiki</h1>
-      </div>
-
       <div className={styles.indexTools}>
         <input
           className="input"

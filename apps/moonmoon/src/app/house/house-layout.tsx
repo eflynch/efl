@@ -1,8 +1,9 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { isSessionExpired } from '../api';
 import { who } from '../format';
-import { Moons } from '../moons';
+import { HowlingMoons } from '../moon/howling-moons';
+import { Breadcrumbs } from '../wiki/breadcrumbs';
 import { HouseProvider, useHouse } from './house-context';
 import styles from './house.module.css';
 
@@ -11,28 +12,41 @@ export function HouseLayout() {
     <HouseProvider>
       <Header />
       <main className={styles.main}>
+        <Breadcrumbs />
         <SessionGuard />
       </main>
+      <footer className={styles.footer}>
+        <Link to="/house/wiki">Directory</Link>
+      </footer>
     </HouseProvider>
   );
 }
 
 function Header() {
-  const { email, isAdmin } = useHouse();
+  const { email, links } = useHouse();
+  const { pathname } = useLocation();
+  // The home page is itself a wiki page.
+  const onWikiPage = pathname === '/house' || pathname.startsWith('/house/wiki/');
   return (
     <header className={styles.header}>
       <div className={styles.headerInner}>
+        <div className={styles.mark}>
+          <HowlingMoons size={24} down />
+        </div>
         <Link to="/house" className={styles.brand}>
-          <Moons size={18} className={styles.mark} />
           Moon Moon Farm
         </Link>
         <nav className={styles.nav}>
-          <NavLink to="/house" end>
-            House
-          </NavLink>
-          <NavLink to="/house/wiki">Wiki</NavLink>
-          <NavLink to="/house/images">Images</NavLink>
-          {isAdmin && <NavLink to="/house/people">People</NavLink>}
+          <Link to="/house" aria-current={onWikiPage ? 'page' : undefined}>
+            Wiki
+          </Link>
+          <NavLink to="/house/calendar">Calendar</NavLink>
+          {links.map(({ label, url }) => (
+            <a key={label} href={url} target="_blank" rel="noopener noreferrer">
+              {label}
+              <span className={styles.external}> ↗</span>
+            </a>
+          ))}
         </nav>
         <div className={styles.user}>
           {email && <span title={email}>{who(email)}</span>}

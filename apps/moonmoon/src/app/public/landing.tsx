@@ -1,4 +1,4 @@
-import { Moons } from '../moons';
+import { HowlingMoons } from '../moon/howling-moons';
 import styles from './landing.module.css';
 
 export function Landing() {
@@ -6,7 +6,7 @@ export function Landing() {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div className={styles.stars} aria-hidden="true" />
-        <Moons size={44} className={styles.mark} />
+        <HowlingMoons size={56} />
         <h1 className={styles.title}>Moon Moon Farm</h1>
         <p className={styles.tagline}>A housing co-op.</p>
       </header>

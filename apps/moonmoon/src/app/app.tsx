@@ -1,9 +1,11 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 
+import { Calendar } from './calendar/calendar';
 import { HouseHome } from './house/house-home';
 import { HouseLayout } from './house/house-layout';
 import { Housemates } from './house/housemates';
 import { Landing } from './public/landing';
+import { Directory } from './wiki/directory';
 import { Images } from './wiki/images';
 import { WikiEdit } from './wiki/wiki-edit';
 import { WikiHistory } from './wiki/wiki-history';
@@ -28,9 +30,12 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/house" element={<HouseLayout />}>
           <Route index element={<HouseHome />} />
-          <Route path="people" element={<Housemates />} />
-          <Route path="images" element={<Images />} />
-          <Route path="wiki" element={<WikiIndex />} />
+          <Route path="calendar" element={<Calendar />} />
+          <Route element={<Directory />}>
+            <Route path="wiki" element={<WikiIndex />} />
+            <Route path="images" element={<Images />} />
+            <Route path="people" element={<Housemates />} />
+          </Route>
           <Route path="wiki/:slug" element={<WikiPage />} />
           <Route path="wiki/:slug/edit" element={<WikiEdit />} />
           <Route path="wiki/:slug/history" element={<WikiHistory />} />

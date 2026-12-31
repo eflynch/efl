@@ -7,6 +7,7 @@ House website for the Moon Moon Farm co-op.
 | `/` | Public landing page (`src/app/public/landing.tsx`) | Everyone |
 | `/house` | House home: the wiki's `home` page + recent changes | Housemates |
 | `/house/wiki` | Wiki index, `/house/wiki/:slug`, `…/edit`, `…/history` | Housemates |
+| `/house/calendar` | The house's Google Calendar, view-only | Housemates |
 | `/house/images` | Every uploaded image, where it's used, and a delete button | Housemates |
 | `/house/people` | Add and remove the people who can sign in | Admins |
 | `/api/*` | Wiki API (Pages Functions in `functions/`) | Housemates |
@@ -30,7 +31,7 @@ npx nx run moonmoon:db-migrate-local                          # create the local
 npx nx run moonmoon:dev                                       # API on :8788, app on http://localhost:4300
 ```
 
-Access doesn't exist locally. In its place, `DEV_USER_EMAIL` in `.dev.vars` signs every request in as that address. The People page edits a made-up list that resets when the dev server reloads. `.dev.vars` is never deployed; don't set that variable in Cloudflare.
+Access doesn't exist locally. In its place, `DEV_USER_EMAIL` in `.dev.vars` signs every request in as that address. The calendar shows sample events. The People page edits a made-up list that resets when the dev server reloads. `.dev.vars` is never deployed; don't set that variable in Cloudflare.
 
 `wrangler pages dev` (4.x) doesn't take bindings from `wrangler.toml`, so the `api` target passes `--d1 DB=…` and `--r2 IMAGES=…` explicitly. The id must match `database_id` in `wrangler.toml`, which is where the local migrations were applied.
 
@@ -62,7 +63,23 @@ Other targets:
    npx wrangler pages secret put CF_API_TOKEN --project-name moonmoon
    npx wrangler pages secret put ADMIN_EMAILS --project-name moonmoon   # comma-separated
    ```
-7. Deploy (below). Then check Workers & Pages → moonmoon → Settings → Bindings: there should be `DB` and `IMAGES` bindings and the two `ACCESS_*` variables.
+7. **Calendar** (optional; the site works without it).
+   1. In [Google Cloud](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+   2. Under IAM & Admin → Service Accounts, create a service account. It needs no roles. Under its Keys tab, add a **JSON** key and download it. If Google says key creation is blocked, your Google organization forbids it; use a project under a personal account.
+   3. In Google Calendar, open the house calendar's settings and share it with the service account's email address, with permission **See all event details**. Copy the **Calendar ID** from "Integrate calendar".
+   4. From `apps/moonmoon`:
+      ```sh
+      npx wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_KEY --project-name moonmoon < path/to/key.json
+      npx wrangler pages secret put GOOGLE_CALENDAR_ID --project-name moonmoon
+      ```
+      Then delete the downloaded key file. Never commit it.
+8. **Links in the navbar** (optional). Each appears once its secret is set. Run these and paste the link when asked:
+   ```sh
+   npx wrangler pages secret put EXPENSES_URL --project-name moonmoon   # the house's Spliit group
+   npx wrangler pages secret put DRIVE_URL --project-name moonmoon      # the shared Google Drive folder
+   ```
+   Keep the links out of git: anyone with the Spliit link can open the group. (Spliit doesn't allow being embedded in other sites.)
+9. Deploy (below). Then check Workers & Pages → moonmoon → Settings → Bindings: there should be `DB` and `IMAGES` bindings and the two `ACCESS_*` variables.
 
 **Adding or removing a housemate:** an admin does it at `/house/people`; removing someone also ends their sessions. Editing the rule group in the Cloudflare dashboard works too.
 
@@ -79,4 +96,4 @@ This type-checks the API, builds the app, applies any new D1 migrations to produ
 ## Ideas for later
 
 - Full-text search: D1 supports FTS5.
-- A chore rotation and a house calendar under `/house`.
+- A chore rotation under `/house`.

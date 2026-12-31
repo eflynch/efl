@@ -48,7 +48,7 @@ function ExistingPage({ page }: { page: Page }) {
   const [error, setError] = useState<unknown>(null);
 
   const remove = async () => {
-    if (!window.confirm(`Delete “${page.title}”? You can restore it later from the Wiki page.`)) return;
+    if (!window.confirm(`Delete “${page.title}”? You can restore it later from the Directory.`)) return;
     setDeleting(true);
     setError(null);
     try {

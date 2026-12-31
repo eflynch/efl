@@ -56,7 +56,6 @@ export function Images() {
 
   return (
     <div>
-      <h1 className={styles.title}>Images</h1>
       <p className={styles.meta}>Pictures added to wiki pages. To add one, edit a page.</p>
       {images.length === 0 ? (
         <p className="muted">No images yet.</p>

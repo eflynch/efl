@@ -1,5 +1,7 @@
+import type { CalendarResponse } from '../shared/calendar';
 import type { Housemate, RemoveHousemateResult } from '../shared/housemates';
 import type { ImageInfo, UploadedImage } from '../shared/images';
+import type { HouseLink } from '../shared/links';
 import type {
   DeletedPage,
   Page,
@@ -48,7 +50,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const page = (slug: string) => `/api/pages/${encodeURIComponent(slug)}`;
 
 export const api = {
-  me: () => request<{ email: string; isAdmin: boolean }>('/api/me'),
+  me: () => request<{ email: string; isAdmin: boolean; links: HouseLink[] }>('/api/me'),
   listHousemates: () => request<Housemate[]>('/api/housemates'),
   addHousemate: (email: string) =>
     request<Housemate[]>('/api/housemates', {
@@ -74,6 +76,8 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(req),
     }),
+  getCalendar: (from: Date, to: Date) =>
+    request<CalendarResponse>(`/api/calendar?from=${from.toISOString()}&to=${to.toISOString()}`),
   listImages: () => request<ImageInfo[]>('/api/images'),
   deleteImage: (key: string) =>
     request<{ ok: true }>(`/api/images/${encodeURIComponent(key)}`, { method: 'DELETE' }),
